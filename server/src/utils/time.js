@@ -9,6 +9,7 @@ dayjs.extend(timezone);
 export const KST = "Asia/Seoul";
 export const OPEN_HOUR = 9;
 export const CLOSE_HOUR = 22;
+export const RESERVATION_MAX_DAYS_AHEAD = 7; // 오늘 ~ 7일 뒤까지만 예약 가능 (9.1)
 
 // ── 현재 시각 ──
 export function nowKst() {
@@ -27,8 +28,13 @@ export function isValidDateString(date) {
   return /^\d{4}-\d{2}-\d{2}$/.test(date) && dayjs(date, "YYYY-MM-DD", true).isValid();
 }
 
+// 형식만 본다 (HH:00). 운영시간 안인지는 isValidTimeSlot에서 따로 본다 — 에러 코드를 다르게 주기 위해서다.
+export function isTimeSlotFormat(timeSlot) {
+  return /^\d{2}:00$/.test(timeSlot);
+}
+
 export function isValidTimeSlot(timeSlot) {
-  if (!/^\d{2}:00$/.test(timeSlot)) return false;
+  if (!isTimeSlotFormat(timeSlot)) return false;
   const hour = Number(timeSlot.slice(0, 2));
   return hour >= OPEN_HOUR && hour < CLOSE_HOUR;
 }
@@ -53,4 +59,11 @@ export function allSlots(openHour = OPEN_HOUR, closeHour = CLOSE_HOUR) {
 // 오늘부터 n일 뒤 날짜 (YYYY-MM-DD, KST 기준). 예약 가능 범위(7일) 계산용
 export function addDaysKst(days) {
   return nowKst().add(days, "day").format("YYYY-MM-DD");
+}
+
+// date가 "오늘 ~ 오늘+maxDaysAhead" 범위 안인지. YYYY-MM-DD는 문자열 비교로도 날짜 순서가 맞는다.
+export function isWithinReservationRange(date, maxDaysAhead = RESERVATION_MAX_DAYS_AHEAD) {
+  const today = todayKst();
+  const maxDate = addDaysKst(maxDaysAhead);
+  return date >= today && date <= maxDate;
 }

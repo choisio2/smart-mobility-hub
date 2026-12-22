@@ -6,6 +6,8 @@ import { connectDb } from "./config/db.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
 import authRouter from "./routes/auth.js";
 import mobilityRouter from "./routes/mobility.js";
+import favoritesRouter from "./routes/favorites.js";
+import reservationsRouter from "./routes/reservations.js";
 
 const app = express();
 
@@ -23,6 +25,8 @@ app.get("/api/health", (req, res) => {
 // ── 라우트 ──
 app.use("/api/auth", authRouter);
 app.use("/api/mobility", mobilityRouter);
+app.use("/api/favorites", favoritesRouter);
+app.use("/api/reservations", reservationsRouter);
 
 
 // ── 에러 처리 ──
