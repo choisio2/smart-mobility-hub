@@ -4,6 +4,7 @@ import cors from "cors";
 import { env } from "./config/env.js";
 import { connectDb } from "./config/db.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
+import authRouter from "./routes/auth.js";
 
 const app = express();
 
@@ -18,7 +19,8 @@ app.get("/api/health", (req, res) => {
 });
 
 
-// ── 라우트 (2단계 인증부터 채운다) ──
+// ── 라우트 ──
+app.use("/api/auth", authRouter);
 
 
 // ── 에러 처리 ──
