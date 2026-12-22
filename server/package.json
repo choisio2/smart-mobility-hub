@@ -1,0 +1,17 @@
+{
+  "name": "smart-mobility-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "스마트 모빌리티 백엔드 (Express API)",
+  "scripts": {
+    "check-apis": "node scripts/checkApis.mjs"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "fast-xml-parser": "^4.5.0"
+  },
+  "engines": {
+    "node": ">=26"
+  }
+}
