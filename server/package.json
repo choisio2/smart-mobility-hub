@@ -5,11 +5,22 @@
   "type": "module",
   "description": "스마트 모빌리티 백엔드 (Express API)",
   "scripts": {
+    "dev": "nodemon src/app.js",
+    "start": "node src/app.js",
     "check-apis": "node scripts/checkApis.mjs"
   },
   "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dayjs": "^1.11.13",
     "dotenv": "^16.4.5",
-    "fast-xml-parser": "^4.5.0"
+    "express": "^4.21.1",
+    "fast-xml-parser": "^5.12.1",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^9.13.6"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.7"
   },
   "engines": {
     "node": ">=26"
