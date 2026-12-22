@@ -212,7 +212,7 @@
 | 영역 | 기술 | 선택 이유 |
 | --- | --- | --- |
 | 프론트엔드 | React 18 + Vite | 빠른 개발 서버, 수업에서 배운 React와 일치 |
-| 라우팅 | React Router v6 | `/`, `/map`, `/reserve/:statId`, `/mypage`, `/login` 분리 |
+| 라우팅 | React Router v7 (v6 API로 사용) | `/`, `/map`, `/reserve/:statId`, `/mypage`, `/login` 분리. v6 전체 버전대에 보안 취약점(오픈 리다이렉트 등)이 있어 패치된 v7로 올림. 기본 라우팅 API(`BrowserRouter`, `Routes`, `Route`, `Link`, `useNavigate` 등)는 v6과 동일 |
 | 스타일 | Tailwind CSS | `md:` 브레이크포인트로 PC/모바일 분기 쉬움 |
 | 전역 상태 | Zustand | 로그인 정보, 선택된 마커, 찜 목록을 페이지 간 공유. Redux보다 코드가 짧음 |
 | HTTP | Axios | 인터셉터로 JWT 자동 첨부, 401 공통 처리 |
