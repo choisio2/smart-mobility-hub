@@ -1,0 +1,86 @@
+[
+  {
+    "statId": "ME183004",
+    "name": "창천공영주차장",
+    "address": "서울특별시 마포구 노고산동 33-1, B3 28",
+    "lat": 37.55493,
+    "lng": 126.9389738,
+    "busiNm": "기후에너지환경부",
+    "useTime": "24시간 이용가능",
+    "available": 1,
+    "total": 1,
+    "isPartner": true
+  },
+  {
+    "statId": "ME183009",
+    "name": "스탠포드호텔코리아",
+    "address": "서울특별시 마포구 상암동 월드컵북로 58길 15, 지하4층 18",
+    "lat": 37.5823581,
+    "lng": 126.886648,
+    "busiNm": "기후에너지환경부",
+    "useTime": "24시간 이용가능",
+    "available": 1,
+    "total": 1,
+    "isPartner": true
+  },
+  {
+    "statId": "ME19A164",
+    "name": "마포중앙도서관",
+    "address": "서울특별시 마포구 성산로 128",
+    "lat": 37.5636424,
+    "lng": 126.9082864,
+    "busiNm": "기후에너지환경부",
+    "useTime": "24시간 이용가능",
+    "available": 1,
+    "total": 1,
+    "isPartner": true
+  },
+  {
+    "statId": "ME19A245",
+    "name": "상암1 공영주차장",
+    "address": "서울특별시 마포구 성암로 197",
+    "lat": 37.5770112,
+    "lng": 126.8973596,
+    "busiNm": "기후에너지환경부",
+    "useTime": "24시간 이용가능",
+    "available": 2,
+    "total": 2,
+    "isPartner": true
+  },
+  {
+    "statId": "ME19A246",
+    "name": "Park M (주차복합빌딩)",
+    "address": "서울특별시 마포구 매봉산로 80",
+    "lat": 37.5783444,
+    "lng": 126.8941079,
+    "busiNm": "기후에너지환경부",
+    "useTime": "24시간 이용가능",
+    "available": 2,
+    "total": 2,
+    "isPartner": true
+  },
+  {
+    "statId": "ME19A265",
+    "name": "양화진 공영주차장",
+    "address": "서울특별시 마포구 토정로 2",
+    "lat": 37.5455024,
+    "lng": 126.9114135,
+    "busiNm": "기후에너지환경부",
+    "useTime": "24시간 이용가능",
+    "available": 2,
+    "total": 2,
+    "isPartner": true
+  },
+  {
+    "statId": "ME19A601",
+    "name": "망원동 공영주차장1",
+    "address": "서울특별시 마포구 동교로1길 39",
+    "lat": 37.5550325,
+    "lng": 126.8977851,
+    "busiNm": "기후에너지환경부",
+    "useTime": "24시간 이용가능",
+    "available": 1,
+    "total": 1,
+    "isPartner": true
+  }
+]

@@ -5,6 +5,7 @@ import { env } from "./config/env.js";
 import { connectDb } from "./config/db.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
 import authRouter from "./routes/auth.js";
+import mobilityRouter from "./routes/mobility.js";
 
 const app = express();
 
@@ -21,6 +22,7 @@ app.get("/api/health", (req, res) => {
 
 // ── 라우트 ──
 app.use("/api/auth", authRouter);
+app.use("/api/mobility", mobilityRouter);
 
 
 // ── 에러 처리 ──

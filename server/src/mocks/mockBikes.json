@@ -1,0 +1,7 @@
+[
+  { "stationId": "ST-4", "name": "망원역 1번출구 앞", "lat": 37.5556488, "lng": 126.9106293, "available": 28, "total": 15 },
+  { "stationId": "ST-5", "name": "망원역 2번출구 앞", "lat": 37.5549507, "lng": 126.9108353, "available": 14, "total": 14 },
+  { "stationId": "ST-6", "name": "합정역 1번출구 앞", "lat": 37.5507393, "lng": 126.9150848, "available": 9, "total": 13 },
+  { "stationId": "ST-7", "name": "합정역 5번출구 앞", "lat": 37.5500069, "lng": 126.9148254, "available": 10, "total": 5 },
+  { "stationId": "ST-8", "name": "합정역 7번출구 앞", "lat": 37.548645, "lng": 126.9128265, "available": 0, "total": 12 }
+]
