@@ -1,14 +1,13 @@
-/** 지도 본체: 카카오맵 + 레이어별 마커 + 클러스터러 + bounds 재조회 (10.2, 10.3) */
+/** 지도 본체: 카카오맵 + 레이어별 마커 + bounds 재조회 + 다시 찾기 버튼 (10.2, 10.3) */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Map, MarkerClusterer, useKakaoLoader } from "react-kakao-maps-sdk";
+import { Map, useKakaoLoader } from "react-kakao-maps-sdk";
 import { useMapStore } from "../../stores/useMapStore.js";
 import { useDebounce } from "../../hooks/useDebounce.js";
 import { listEv, listBikes } from "../../api/mobilityApi.js";
 import SourceBadge from "../common/SourceBadge.jsx";
 import Toast from "../common/Toast.jsx";
-import EvMarker from "./EvMarker.jsx";
-import BikeMarker from "./BikeMarker.jsx";
+import StationLayer from "./StationLayer.jsx";
 
 const SEOUL_CITY_HALL = { lat: 37.5665, lng: 126.978 };
 
@@ -25,7 +24,6 @@ function parseTarget(params) {
 export default function MobilityMap() {
   const [loading, error] = useKakaoLoader({
     appkey: import.meta.env.VITE_KAKAO_JS_KEY,
-    libraries: ["clusterer"],
   });
 
   const layer = useMapStore((s) => s.layer);
@@ -45,18 +43,24 @@ export default function MobilityMap() {
   const [evMeta, setEvMeta] = useState({ source: null, updatedAt: null });
   const [bikeStations, setBikeStations] = useState([]);
   const [bikeMeta, setBikeMeta] = useState({ source: null, updatedAt: null });
-  const [rawBounds, setRawBounds] = useState(null);
+  const [rawView, setRawView] = useState(null); // { bounds, level }
+  const [refreshKey, setRefreshKey] = useState(0); // 다시 찾기 버튼을 누를 때마다 1씩 커진다
+  const [searching, setSearching] = useState(false);
+  const [isEmpty, setIsEmpty] = useState(false);
 
   // 지도 이동이 끝날 때(onIdle)마다 bounds가 바뀌지만, 공공 API는 300ms 안에 움직임이 멈췄을 때만 부른다.
-  const bounds = useDebounce(rawBounds, 300);
+  const view = useDebounce(rawView, 300);
 
   const handleIdle = useCallback((map) => {
     const b = map.getBounds();
-    setRawBounds({
-      swLat: b.getSouthWest().getLat(),
-      swLng: b.getSouthWest().getLng(),
-      neLat: b.getNorthEast().getLat(),
-      neLng: b.getNorthEast().getLng(),
+    setRawView({
+      bounds: {
+        swLat: b.getSouthWest().getLat(),
+        swLng: b.getSouthWest().getLng(),
+        neLat: b.getNorthEast().getLat(),
+        neLng: b.getNorthEast().getLng(),
+      },
+      level: map.getLevel(),
     });
   }, []);
 
@@ -83,25 +87,41 @@ export default function MobilityMap() {
     [select],
   );
 
+  // 지도를 움직였을 때, 레이어를 바꿨을 때, 다시 찾기를 눌렀을 때 현재 화면 범위로 조회한다
   useEffect(() => {
-    if (!bounds) return;
-    setBounds(bounds);
+    if (!view) return undefined;
+    let ignore = false; // 지도를 또 움직이면 늦게 온 이전 범위의 응답은 버린다
+    setBounds(view.bounds);
+    setSearching(true);
 
-    if (layer === "ALL" || layer === "EV") {
-      listEv(bounds).then((data) => {
-        setEvStations(data.stations);
-        setEvMeta({ source: data.source, updatedAt: data.updatedAt });
-        openPending("EV", data);
+    const request = layer === "EV" ? listEv(view.bounds) : listBikes(view.bounds);
+    request
+      .then((data) => {
+        if (ignore) return;
+        const meta = { source: data.source, updatedAt: data.updatedAt };
+        if (layer === "EV") {
+          setEvStations(data.stations);
+          setEvMeta(meta);
+        } else {
+          setBikeStations(data.stations);
+          setBikeMeta(meta);
+        }
+        setIsEmpty(data.stations.length === 0);
+        openPending(layer, data);
+      })
+      .catch(() => {
+        if (ignore) return;
+        setIsEmpty(false);
+        setToast({ type: "error", message: "정보를 불러오지 못했습니다. 다시 찾기를 눌러 주세요." });
+      })
+      .finally(() => {
+        if (!ignore) setSearching(false);
       });
-    }
-    if (layer === "ALL" || layer === "BIKE") {
-      listBikes(bounds).then((data) => {
-        setBikeStations(data.stations);
-        setBikeMeta({ source: data.source, updatedAt: data.updatedAt });
-        openPending("BIKE", data);
-      });
-    }
-  }, [bounds, layer, setBounds, openPending]);
+
+    return () => {
+      ignore = true;
+    };
+  }, [view, layer, refreshKey, setBounds, openPending]);
 
   if (loading) {
     return <div className="flex items-center justify-center h-full text-gray-400">지도를 불러오는 중...</div>;
@@ -119,34 +139,43 @@ export default function MobilityMap() {
         onCreate={handleIdle}
         onIdle={handleIdle}
       >
-        {(layer === "ALL" || layer === "EV") && (
-          <MarkerClusterer averageCenter minLevel={6}>
-            {evStations.map((station) => (
-              <EvMarker
-                key={station.statId}
-                station={station}
-                onClick={() => select({ type: "EV", id: station.statId, station, ...evMeta })}
-              />
-            ))}
-          </MarkerClusterer>
+        {layer === "EV" && (
+          <StationLayer
+            type="EV"
+            stations={evStations}
+            view={view}
+            onSelect={(station) => select({ type: "EV", id: station.statId, station, ...evMeta })}
+          />
         )}
-
-        {(layer === "ALL" || layer === "BIKE") && (
-          <MarkerClusterer averageCenter minLevel={6}>
-            {bikeStations.map((station) => (
-              <BikeMarker
-                key={station.stationId}
-                station={station}
-                onClick={() => select({ type: "BIKE", id: station.stationId, station, ...bikeMeta })}
-              />
-            ))}
-          </MarkerClusterer>
+        {layer === "BIKE" && (
+          <StationLayer
+            type="BIKE"
+            stations={bikeStations}
+            view={view}
+            onSelect={(station) => select({ type: "BIKE", id: station.stationId, station, ...bikeMeta })}
+          />
         )}
       </Map>
 
+      <div className="absolute top-16 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setRefreshKey((key) => key + 1)}
+          disabled={searching}
+          className="whitespace-nowrap rounded-full bg-white px-4 py-2 text-sm font-medium text-green-700 shadow disabled:text-gray-400"
+        >
+          {searching ? "찾는 중..." : "↻ 현재 위치에서 다시 찾기"}
+        </button>
+        {isEmpty && !searching && (
+          <p className="whitespace-nowrap rounded bg-gray-900/80 px-3 py-1.5 text-xs text-white">
+            이 지역에는 표시할 장소가 없습니다. (서울만 지원)
+          </p>
+        )}
+      </div>
+
       <div className="absolute bottom-3 right-3 z-10 flex flex-col gap-1 items-end pointer-events-none">
-        {(layer === "ALL" || layer === "EV") && <SourceBadge label="전기차" {...evMeta} />}
-        {(layer === "ALL" || layer === "BIKE") && <SourceBadge label="따릉이" {...bikeMeta} />}
+        {layer === "EV" && <SourceBadge label="전기차" {...evMeta} />}
+        {layer === "BIKE" && <SourceBadge label="따릉이" {...bikeMeta} />}
       </div>
       <Toast toast={toast} onClose={closeToast} />
     </>

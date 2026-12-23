@@ -2,7 +2,7 @@
 import { create } from "zustand";
 
 export const useMapStore = create((set) => ({
-  layer: "ALL", // "ALL" | "EV" | "BIKE"
+  layer: "EV", // "EV" | "BIKE" (한 번에 한 종류만 본다)
   selected: null, // { type: "EV"|"BIKE", id, station }
   bounds: null, // { swLat, swLng, neLat, neLng }
 

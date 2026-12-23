@@ -135,7 +135,7 @@
 | FR-03 | 인증 | 로그인 화면에 테스트 계정 자동 입력 버튼을 둔다 | 필수 |
 | FR-04 | 인증 | 로그아웃하면 토큰을 삭제한다 | 필수 |
 | FR-10 | 지도 | 카카오맵을 표시하고 서울 중심으로 시작한다 | 필수 |
-| FR-11 | 지도 | 전체 / 전기차 / 따릉이 레이어를 토글한다 | 필수 |
+| FR-11 | 지도 | 전기차 / 따릉이 레이어를 토글한다 (한 번에 한 종류, 기본은 전기차) | 필수 |
 | FR-12 | 지도 | 마커가 많을 때 클러스터링한다 | 필수 |
 | FR-13 | 지도 | 마커 클릭 시 상세 패널을 연다 (PC 좌측 패널, 모바일 바텀 시트) | 필수 |
 | FR-14 | 지도 | 전기차 패널에 충전소명, 주소, 충전기별 상태, 충전 가능 대수를 표시한다 | 필수 |
@@ -268,7 +268,7 @@ const [loading, error] = useKakaoLoader({
 });
 ```
 
-- 클러스터러를 쓰려면 SDK 로드 시 `libraries`에 `clusterer`가 반드시 들어가야 한다. 빠지면 `MarkerClusterer is not a constructor` 오류가 난다.
+- (현재는 `MarkerClusterer`를 쓰지 않는다. 이유는 10.2 참고) 클러스터러를 쓰려면 SDK 로드 시 `libraries`에 `clusterer`가 반드시 들어가야 한다. 빠지면 `MarkerClusterer is not a constructor` 오류가 난다.
 - `useKakaoLoader` 훅 이름과 옵션은 라이브러리 버전에 따라 다를 수 있다. **[확인 필요]** 설치한 버전의 공식 문서(react-kakao-maps-sdk.jaeseokim.dev)로 확인.
 
 **카카오 로컬 REST API (선택)**
@@ -364,7 +364,8 @@ const [loading, error] = useKakaoLoader({
 ```
 
 - 지도 화면 범위만 잘라 보내면 프론트가 수만 개 마커를 그릴 일이 없다.
-- 처음 개발할 때는 `zscode`로 마포구(`11440`) 하나만 받아 빠르게 개발하고, 나중에 서울 전체로 넓힌다.
+- 처음에는 `zscode`로 마포구(`11440`)만 받아 개발했고, 7단계 이후 서울 전체로 넓혔다. 2026-12-23 측정 기준 충전기 77,239기, 충전소 13,189곳, 8페이지이며 전부 받는 데 약 10초 걸린다.
+- 한 페이지가 약 6MB, 최대 5.7초라 `getChargerInfo`만 타임아웃을 20초로 늘리고 3페이지씩 동시에 받는다. 서버가 켜질 때 미리 받아두고, 캐시가 만료되면 기존 캐시로 응답하면서 뒤에서 갱신한다. 실패하면 60초 동안은 재시도 없이 폴백한다.
 - Render 무료 서버는 15분 동안 요청이 없으면 잠들고 메모리 캐시도 사라진다. 그래서 첫 요청 시 캐시가 비었으면 **먼저 목업이나 DB 캐시를 응답하고 백그라운드로 갱신**한다.
 
 ---
@@ -742,7 +743,7 @@ export const auth = (req, res, next) => {
 ```
 PC (md 이상)                              모바일 (md 미만)
 ┌────────┬──────────────────────┐        ┌──────────────────┐
-│ 상세    │ [전체][⚡전기차][🚲따릉이] │        │[전체][⚡][🚲]      │
+│ 상세    │ [⚡전기차][🚲따릉이]      │        │[⚡][🚲]           │
 │ 패널    │                      │        │                  │
 │ w-96   │       카카오맵         │        │     카카오맵       │
 │        │                      │        │                  │
@@ -752,6 +753,8 @@ PC (md 이상)                              모바일 (md 미만)
 ```
 
 - 지도 이동이 끝날 때(`onIdle`) 현재 bounds로 목록 API 재호출 (디바운스 300ms)
+- `[현재 위치에서 다시 찾기]` 버튼: 지도를 움직이지 않아도 현재 화면 범위로 다시 조회한다. 결과가 없으면 "서울만 지원" 안내를 보여준다
+- 지도 레벨 6 이상(멀리서 볼 때)은 격자로 묶어 카카오맵 기본 클러스터 모양(원)으로 개수만 표시하고, 누르면 확대한다. 마커를 전부 만드는 `MarkerClusterer`는 서울 전체에서 화면이 7~13초 멈춰 직접 묶는 방식(`utils/gridCluster.js`)으로 바꿨다
 - 마커 색: 사용 가능 있음(초록) / 모두 사용 중(주황) / 확인 불가(회색), 제휴 충전소는 별 표시
 - 따릉이 마커 색: 잔여 0대(빨강) / 1~3대(주황) / 4대 이상(초록)
 - 데이터 출처 배지: "실시간" / "3분 전 데이터" / "예시 데이터"
@@ -780,7 +783,7 @@ PC (md 이상)                              모바일 (md 미만)
 src/
 ├─ components/
 │  ├─ layout/        Navbar, BottomTabBar, ProtectedRoute
-│  ├─ map/           MobilityMap, LayerToggle, EvMarker, BikeMarker,
+│  ├─ map/           MobilityMap, StationLayer, LayerToggle, EvMarker, BikeMarker, ClusterMarker,
 │  │                 DetailPanel (PC), BottomSheet (모바일), EvDetail, BikeDetail
 │  ├─ reserve/       DateTabs, SlotGrid, ReserveConfirmModal
 │  ├─ mypage/        ReservationCard, FavoriteCard, MyTabs

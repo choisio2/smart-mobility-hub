@@ -8,6 +8,7 @@ import authRouter from "./routes/auth.js";
 import mobilityRouter from "./routes/mobility.js";
 import favoritesRouter from "./routes/favorites.js";
 import reservationsRouter from "./routes/reservations.js";
+import { warmUpEvCache } from "./services/evService.js";
 
 const app = express();
 
@@ -39,6 +40,7 @@ connectDb().then(() => {
   app.listen(env.port, () => {
     console.log(`[app] 서버 실행 중: http://localhost:${env.port}`);
   });
+  warmUpEvCache();
 });
 
 export default app;

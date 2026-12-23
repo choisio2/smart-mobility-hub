@@ -13,9 +13,10 @@ const mockEvStations = JSON.parse(
 );
 
 const BASE_URL = "https://apis.data.go.kr/B552584/EvCharger";
-// 개발 중에는 마포구만 받는다(6.2). 서울 전체로 넓히려면 ZSCODE를 지우고 ZCODE만 남긴다.
-const ZCODE = "11";
-const ZSCODE = "11440";
+const ZCODE = "11"; // 서울 전체 (6.2)
+const INFO_TIMEOUT_MS = 20 * 1000; // 서울 전체는 한 페이지가 약 6MB라 기본 5초로는 부족하다
+const PAGE_CONCURRENCY = 3; // 동시에 받을 페이지 수. 너무 늘리면 서버 메모리가 부족해진다
+const RETRY_DELAY_MS = 60 * 1000; // 실패 직후에는 재시도하지 않고 바로 폴백한다
 
 const MASTER_TTL_MS = 6 * 60 * 60 * 1000; // "하루 1회" 원칙 + 개발 편의를 위해 6시간
 const STATUS_TTL_MS = 60 * 1000; // 1분
@@ -24,6 +25,7 @@ const PARTNER_TTL_MS = 60 * 1000; // 1분
 // ── 내부 캐시 상태 ──
 let masterCache = null; // Map<statId, { statId, name, address, lat, lng, busiNm, useTime, chargers: [] }>
 let masterFetchedAt = 0;
+let masterFailedAt = 0;
 let statusFetchedAt = 0;
 let masterInFlight = null; // 동시 요청이 몰려도 공공 API는 한 번만 부른다
 
@@ -49,32 +51,43 @@ function assertNormalService(json, label) {
 }
 
 async function fetchChargerInfoPage(pageNo) {
-  const url = `${BASE_URL}/getChargerInfo?serviceKey=${env.dataGoKrKey}&pageNo=${pageNo}&numOfRows=9999&zcode=${ZCODE}&zscode=${ZSCODE}&dataType=JSON`;
-  const text = await fetchTextWithTimeout(url);
+  const url = `${BASE_URL}/getChargerInfo?serviceKey=${env.dataGoKrKey}&pageNo=${pageNo}&numOfRows=9999&zcode=${ZCODE}&dataType=JSON`;
+  const text = await fetchTextWithTimeout(url, INFO_TIMEOUT_MS);
   const json = JSON.parse(text); // 키가 잘못됐거나 공공 API가 XML 에러를 주면 여기서 throw → 호출부에서 폴백 처리
   assertNormalService(json, "getChargerInfo");
   return json;
 }
 
-async function fetchAllChargerInfo() {
-  const first = await fetchChargerInfoPage(1);
-  const firstItems = first?.items?.item ?? [];
-  const list = Array.isArray(firstItems) ? firstItems : firstItems ? [firstItems] : [];
+function toRows(json) {
+  const items = json?.items?.item ?? [];
+  return Array.isArray(items) ? items : [items];
+}
 
-  const totalCount = Number(first?.totalCount) || list.length;
-  const numOfRows = Number(first?.numOfRows) || list.length || 1;
+// 전체 페이지를 받아 충전소 Map을 만든다. 페이지를 받는 즉시 필요한 필드만 옮겨 원본(약 50MB)을 쌓아두지 않는다.
+async function fetchStationMap() {
+  const map = new Map();
+  const first = await fetchChargerInfoPage(1);
+  const firstRows = toRows(first);
+  addRowsToMap(map, firstRows);
+
+  const totalCount = Number(first?.totalCount) || firstRows.length;
+  const numOfRows = Number(first?.numOfRows) || firstRows.length || 1;
   const totalPages = Math.ceil(totalCount / numOfRows);
 
-  for (let page = 2; page <= totalPages; page += 1) {
-    const next = await fetchChargerInfoPage(page);
-    const nextItems = next?.items?.item ?? [];
-    list.push(...(Array.isArray(nextItems) ? nextItems : nextItems ? [nextItems] : []));
+  let nextPage = 2;
+  async function worker() {
+    while (nextPage <= totalPages) {
+      const page = nextPage;
+      nextPage += 1;
+      addRowsToMap(map, toRows(await fetchChargerInfoPage(page)));
+    }
   }
-  return list;
+  await Promise.all(Array.from({ length: PAGE_CONCURRENCY }, worker));
+  return map;
 }
 
 async function fetchChargerStatus() {
-  const url = `${BASE_URL}/getChargerStatus?serviceKey=${env.dataGoKrKey}&pageNo=1&numOfRows=9999&zcode=${ZCODE}&zscode=${ZSCODE}&period=10&dataType=JSON`;
+  const url = `${BASE_URL}/getChargerStatus?serviceKey=${env.dataGoKrKey}&pageNo=1&numOfRows=9999&zcode=${ZCODE}&period=10&dataType=JSON`;
   const text = await fetchTextWithTimeout(url);
   const json = JSON.parse(text);
   assertNormalService(json, "getChargerStatus");
@@ -84,8 +97,7 @@ async function fetchChargerStatus() {
 
 
 // ── 충전기 행(row, chgerId 단위) → 충전소(statId) 단위 Map으로 묶기 ──
-function buildStationMap(rows) {
-  const map = new Map();
+function addRowsToMap(map, rows) {
   for (const row of rows) {
     const lat = Number(row.lat);
     const lng = Number(row.lng);
@@ -111,7 +123,6 @@ function buildStationMap(rows) {
       statUpdDt: row.statUpdDt,
     });
   }
-  return map;
 }
 
 // getChargerStatus로 받은 변경분만 기존 캐시에 덮어쓴다.
@@ -129,32 +140,49 @@ function applyStatusPatch(map, statusRows) {
 
 
 // ── 캐시 보장 ──
-// 신선하면 캐시 그대로, 아니면 새로 받는다. 동시에 들어온 요청은 inFlight 프로미스 하나를 공유한다.
-async function ensureMasterCache() {
-  const isFresh = masterCache && Date.now() - masterFetchedAt < MASTER_TTL_MS;
-  if (isFresh) return { map: masterCache, source: "cache" };
-
+// 전체 목록을 새로 받는다. 동시에 들어온 요청은 inFlight 프로미스 하나를 공유한다.
+function loadMaster() {
   if (!masterInFlight) {
-    masterInFlight = fetchAllChargerInfo()
-      .then((rows) => {
-        const map = buildStationMap(rows);
+    masterInFlight = fetchStationMap()
+      .then((map) => {
         masterCache = map;
         masterFetchedAt = Date.now();
         statusFetchedAt = Date.now(); // 방금 받은 마스터에는 최신 상태도 포함돼 있다
         return map;
       })
+      .catch((err) => {
+        masterFailedAt = Date.now();
+        throw err;
+      })
       .finally(() => {
         masterInFlight = null;
       });
   }
+  return masterInFlight;
+}
 
-  try {
-    const map = await masterInFlight;
-    return { map, source: "live" };
-  } catch (err) {
-    if (masterCache) return { map: masterCache, source: "cache" }; // 오래된 캐시라도 있으면 그것
-    throw err; // 캐시도 없으면 호출부에서 목업으로 폴백
+// 신선하면 캐시 그대로. 오래됐으면 일단 있는 캐시로 응답하고 뒤에서 새로 받는다(전체 수신에 10초 안팎이 걸린다).
+async function ensureMasterCache() {
+  const canRetry = Date.now() - masterFailedAt >= RETRY_DELAY_MS;
+
+  if (masterCache) {
+    const isStale = Date.now() - masterFetchedAt >= MASTER_TTL_MS;
+    if (isStale && canRetry) {
+      loadMaster().catch((err) => console.error("[evService] 백그라운드 갱신 실패:", err.message));
+    }
+    return { map: masterCache, source: "cache" };
   }
+
+  // 캐시도 없고 방금 실패했다면 호출부에서 바로 목업으로 폴백한다
+  if (!canRetry) throw new Error("최근 호출 실패로 재시도 대기 중");
+  return { map: await loadMaster(), source: "live" };
+}
+
+// 서버가 켜질 때 미리 받아둬 첫 사용자가 기다리는 시간을 줄인다
+export function warmUpEvCache() {
+  return loadMaster()
+    .then((map) => console.log(`[evService] 충전소 ${map.size}곳 준비 완료`))
+    .catch((err) => console.error("[evService] 미리 받기 실패:", err.message));
 }
 
 // 상태만 가볍게 갱신 (getChargerStatus). 실패해도 치명적이지 않으므로 조용히 넘어간다.
