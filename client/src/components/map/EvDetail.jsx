@@ -1,5 +1,6 @@
-/** 전기차 충전소 상세 내용 (패널·바텀시트 공용). 찜 버튼은 7단계에서 연결한다. */
+/** 전기차 충전소 상세 내용 (패널·바텀시트 공용). */
 import { Link } from "react-router-dom";
+import FavoriteButton from "../common/FavoriteButton.jsx";
 import SourceBadge from "../common/SourceBadge.jsx";
 
 export default function EvDetail({ station, source, updatedAt }) {
@@ -19,8 +20,19 @@ export default function EvDetail({ station, source, updatedAt }) {
         사용 가능 <span className="font-semibold">{station.available}</span> / 전체 {station.total}
       </p>
 
+      <FavoriteButton
+        target={{
+          type: "EV",
+          targetId: station.statId,
+          name: station.name,
+          address: station.address,
+          lat: station.lat,
+          lng: station.lng,
+        }}
+      />
+
       {station.isPartner ? (
-        <Link to={`/reserve/${station.statId}`} className="mt-2 text-center bg-green-600 text-white rounded py-2">
+        <Link to={`/reserve/${station.statId}`} className="text-center bg-green-600 text-white rounded py-2">
           예약하기
         </Link>
       ) : (

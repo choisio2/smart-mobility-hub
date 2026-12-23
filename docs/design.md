@@ -657,7 +657,7 @@ try {
 ### 9.3 슬롯 조회 (GET /reservations/slots)
 
 ```
-1. 09:00 ~ 22:00 슬롯 배열 생성 (14개)
+1. 09:00 ~ 21:00 시작 슬롯 배열 생성 (13개, 운영 종료 22:00)
 2. 해당 statId + date + CONFIRMED 예약 조회
 3. 각 슬롯 상태 결정
    - 지난 시간 → PAST
@@ -785,7 +785,7 @@ src/
 │  ├─ reserve/       DateTabs, SlotGrid, ReserveConfirmModal
 │  ├─ mypage/        ReservationCard, FavoriteCard, MyTabs
 │  ├─ landing/       Hero3D (처음엔 Hero3DPlaceholder), FeatureCards
-│  └─ common/        Button, Badge, Toast, Spinner, EmptyState, SourceBadge
+│  └─ common/        Button, Badge, Toast, Spinner, EmptyState, SourceBadge, FavoriteButton
 ```
 
 - `DetailPanel`과 `BottomSheet`는 같은 내용 컴포넌트(`EvDetail`, `BikeDetail`)를 감싸는 껍데기만 다르게 만든다. 화면 폭은 `useMediaQuery` 훅으로 판단.
