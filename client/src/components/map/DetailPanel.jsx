@@ -9,16 +9,12 @@ export default function DetailPanel() {
 
   if (!selected) return null;
 
+  const { type, id, station, source, updatedAt } = selected;
+  const Detail = type === "EV" ? EvDetail : BikeDetail;
+
   return (
-    <div className="hidden md:block absolute top-0 left-0 bottom-0 w-96 bg-white shadow-lg z-20 overflow-y-auto p-4">
-      <button type="button" onClick={clear} className="text-sm text-gray-400 mb-2">
-        닫기 ✕
-      </button>
-      {selected.type === "EV" ? (
-        <EvDetail station={selected.station} source={selected.source} updatedAt={selected.updatedAt} />
-      ) : (
-        <BikeDetail station={selected.station} source={selected.source} updatedAt={selected.updatedAt} />
-      )}
+    <div className="absolute top-0 left-0 bottom-0 w-96 bg-white shadow-lg z-20">
+      <Detail key={id} station={station} source={source} updatedAt={updatedAt} onClose={clear} />
     </div>
   );
 }

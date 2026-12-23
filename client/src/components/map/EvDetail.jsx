@@ -1,25 +1,130 @@
 /** 전기차 충전소 상세 내용 (패널·바텀시트 공용). */
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { getEvDetail } from "../../api/mobilityApi.js";
+import { countChargers, parkingLabel, speedTags, openHoursLabel } from "../../utils/evStatus.js";
+import { findNearbyBikes } from "../../utils/nearbyBike.js";
 import FavoriteButton from "../common/FavoriteButton.jsx";
-import SourceBadge from "../common/SourceBadge.jsx";
+import Toast from "../common/Toast.jsx";
+import ChargerList from "./ChargerList.jsx";
+import DetailLayout from "./DetailLayout.jsx";
+import EvStatusCard from "./EvStatusCard.jsx";
 
-export default function EvDetail({ station, source, updatedAt }) {
+// ── 도우미 ──
+// 휴대폰에서 http 주소로 접속하면 navigator.clipboard가 없어 예전 방식으로 복사한다
+async function copyText(text) {
+  if (navigator.clipboard) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const input = document.createElement("textarea");
+  input.value = text;
+  input.style.position = "fixed";
+  input.style.opacity = "0";
+  document.body.appendChild(input);
+  input.select();
+  const copied = document.execCommand("copy");
+  input.remove();
+  if (!copied) throw new Error("복사 실패");
+}
+
+// undefined: 찾는 중, null: 1km 안에 없음
+function bikeLabel(bike) {
+  if (bike === undefined) return "찾는 중...";
+  if (bike === null) return "1km 안에 없음";
+  if (bike.error) return "확인 불가";
+  return `${Math.round(bike.distance)}m · ${bike.available}대${bike.isMock ? " (예시)" : ""}`;
+}
+
+function InfoCell({ label, value }) {
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2 flex-wrap">
-        <h2 className="text-lg font-bold">{station.name}</h2>
-        {station.isPartner && (
-          <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full">제휴 충전소</span>
-        )}
-        <SourceBadge source={source} updatedAt={updatedAt} />
+    <div className="min-w-0 rounded-lg bg-gray-100 px-3 py-2">
+      <dt className="text-xs text-gray-500">{label}</dt>
+      <dd className="break-words text-sm">{value}</dd>
+    </div>
+  );
+}
+
+
+// ── 본문 ──
+export default function EvDetail({ station, source, updatedAt, onClose, collapsed, onPeekHeight }) {
+  const [detail, setDetail] = useState(null); // { station, source, updatedAt }
+  const [failed, setFailed] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
+  const [bike, setBike] = useState(undefined);
+  const [toast, setToast] = useState(null);
+  const closeToast = useCallback(() => setToast(null), []);
+
+  const { statId, lat, lng } = station;
+
+  // 충전기 목록·주차료 등은 지도 목록 응답에 없어서 패널을 열 때 따로 받는다
+  useEffect(() => {
+    let ignore = false;
+    setFailed(false);
+    getEvDetail(statId)
+      .then((data) => !ignore && setDetail(data))
+      .catch(() => !ignore && setFailed(true));
+    return () => {
+      ignore = true;
+    };
+  }, [statId, retryKey]);
+
+  useEffect(() => {
+    let ignore = false;
+    findNearbyBikes({ lat, lng }, { limit: 1 })
+      .then(([nearest]) => !ignore && setBike(nearest ?? null))
+      .catch(() => !ignore && setBike({ error: true }));
+    return () => {
+      ignore = true;
+    };
+  }, [lat, lng]);
+
+  async function handleCopy() {
+    try {
+      await copyText(station.address);
+      setToast({ type: "success", message: "주소를 복사했습니다." });
+    } catch {
+      setToast({ type: "error", message: "주소를 복사하지 못했습니다." });
+    }
+  }
+
+  const chargers = detail?.station.chargers;
+  const info = detail?.station;
+
+  const summary = (
+    <>
+      <div className="flex min-h-8 items-center gap-2 text-xs font-medium">
+        {speedTags(chargers).map((tag) => (
+          <span key={tag} className="rounded-md bg-green-100 px-2 py-1 text-green-800">
+            {tag === "급속" ? "⚡ 급속" : tag}
+          </span>
+        ))}
+        {station.isPartner && <span className="rounded-md bg-yellow-100 px-2 py-1 text-yellow-800">제휴</span>}
+        <button type="button" onClick={onClose} aria-label="닫기" className="-mr-2 ml-auto h-8 w-8 text-lg text-gray-500">
+          ✕
+        </button>
       </div>
 
-      {station.address && <p className="text-sm text-gray-500">{station.address}</p>}
+      <h2 className="mt-1 break-words text-[22px] font-bold leading-snug">{station.name}</h2>
+      {station.address && (
+        <p className="mb-3 mt-1 text-xs text-gray-500">
+          {station.address}
+          <button type="button" onClick={handleCopy} aria-label="주소 복사" className="ml-1 px-1 text-blue-700">
+            복사
+          </button>
+        </p>
+      )}
 
-      <p className="text-sm">
-        사용 가능 <span className="font-semibold">{station.available}</span> / 전체 {station.total}
-      </p>
+      <EvStatusCard
+        counts={countChargers(station, chargers)}
+        source={detail?.source ?? source}
+        updatedAt={detail?.updatedAt ?? updatedAt}
+      />
+    </>
+  );
 
+  const footer = (
+    <>
       <FavoriteButton
         target={{
           type: "EV",
@@ -30,14 +135,42 @@ export default function EvDetail({ station, source, updatedAt }) {
           lng: station.lng,
         }}
       />
-
       {station.isPartner ? (
-        <Link to={`/reserve/${station.statId}`} className="text-center bg-green-600 text-white rounded py-2">
-          예약하기
+        <Link
+          to={`/reserve/${station.statId}`}
+          className="rounded-lg bg-green-700 py-3 text-center font-semibold text-white"
+        >
+          이 충전소 예약하기
         </Link>
       ) : (
-        <p className="text-xs text-gray-400">제휴 충전소만 예약할 수 있습니다.</p>
+        <p className="py-1 text-center text-xs text-gray-500">제휴 충전소만 예약할 수 있습니다.</p>
       )}
-    </div>
+    </>
+  );
+
+  return (
+    <>
+      <DetailLayout summary={summary} footer={footer} collapsed={collapsed} onPeekHeight={onPeekHeight}>
+        {failed && (
+          <p className="text-sm text-gray-500">
+            충전기 정보를 불러오지 못했습니다.
+            <button type="button" onClick={() => setRetryKey((key) => key + 1)} className="ml-1 text-blue-700">
+              다시 시도
+            </button>
+          </p>
+        )}
+        {!failed && !detail && <p className="text-sm text-gray-500">충전기 정보를 불러오는 중...</p>}
+        {chargers?.length > 0 && <ChargerList chargers={chargers} />}
+        {chargers?.length === 0 && <p className="text-sm text-gray-500">충전기별 정보가 없습니다.</p>}
+
+        <dl className="grid grid-cols-2 gap-2">
+          <InfoCell label="이용 시간" value={info ? openHoursLabel(info.useTime) : "-"} />
+          <InfoCell label="주차료" value={info ? parkingLabel(info.parkingFree) : "-"} />
+          <InfoCell label="운영 기관" value={info ? info.busiNm || "정보 없음" : "-"} />
+          <InfoCell label="근처 따릉이" value={bikeLabel(bike)} />
+        </dl>
+      </DetailLayout>
+      <Toast toast={toast} onClose={closeToast} />
+    </>
   );
 }

@@ -20,10 +20,11 @@ const RETRY_DELAY_MS = 60 * 1000; // 실패 직후에는 재시도하지 않고 
 
 const MASTER_TTL_MS = 6 * 60 * 60 * 1000; // "하루 1회" 원칙 + 개발 편의를 위해 6시간
 const STATUS_TTL_MS = 60 * 1000; // 1분
+const STATUS_GAP_MS = 9 * 60 * 1000; // 상태 API는 최근 10분 변경분만 준다. 이보다 오래 비면 전체를 다시 받는다(여유 1분)
 const PARTNER_TTL_MS = 60 * 1000; // 1분
 
 // ── 내부 캐시 상태 ──
-let masterCache = null; // Map<statId, { statId, name, address, lat, lng, busiNm, useTime, chargers: [] }>
+let masterCache = null; // Map<statId, { statId, name, address, lat, lng, busiNm, useTime, parkingFree, chargers: [] }>
 let masterFetchedAt = 0;
 let masterFailedAt = 0;
 let statusFetchedAt = 0;
@@ -112,6 +113,7 @@ function addRowsToMap(map, rows) {
         lng,
         busiNm: row.busiNm,
         useTime: row.useTime,
+        parkingFree: row.parkingFree, // Y 무료, N 유료, 빈 값은 현장 확인
         chargers: [],
       });
     }
@@ -190,6 +192,16 @@ async function refreshStatusIfStale() {
   if (!masterCache) return;
   const isFresh = Date.now() - statusFetchedAt < STATUS_TTL_MS;
   if (isFresh) return;
+
+  // 한동안 요청이 없었으면 그 사이 변경분을 놓쳤으므로 전체를 뒤에서 다시 받는다.
+  // 받는 동안에는 기존 캐시와 기존 갱신 시각을 그대로 내보내 "방금 갱신"으로 보이지 않게 한다.
+  if (Date.now() - statusFetchedAt >= STATUS_GAP_MS) {
+    if (Date.now() - masterFailedAt >= RETRY_DELAY_MS) {
+      loadMaster().catch((err) => console.error("[evService] 상태 누락 복구 실패:", err.message));
+    }
+    return;
+  }
+
   try {
     const rows = await fetchChargerStatus();
     applyStatusPatch(masterCache, rows);
@@ -242,7 +254,7 @@ export async function listEvStations(bounds) {
       .filter((s) => withinBounds(s.lat, s.lng, bounds))
       .map((s) => toSummary(s, partnerIds));
 
-    return { stations, updatedAt: new Date(masterFetchedAt).toISOString(), source };
+    return { stations, updatedAt: new Date(statusFetchedAt).toISOString(), source };
   } catch (err) {
     console.error("[evService] 공공 API 실패, 목업 사용:", err.message);
     const stations = mockEvStations.filter((s) => withinBounds(s.lat, s.lng, bounds));
@@ -276,9 +288,11 @@ export async function getEvStationDetail(statId) {
         lng: station.lng,
         busiNm: station.busiNm,
         useTime: station.useTime,
+        parkingFree: station.parkingFree,
         isPartner: partnerIds.has(station.statId),
         chargers: station.chargers,
       },
+      updatedAt: new Date(statusFetchedAt).toISOString(),
       source,
     };
   }
@@ -286,7 +300,7 @@ export async function getEvStationDetail(statId) {
   // 캐시에 없으면(권역 밖이거나 공공 API 실패) 목업에서 한 번 더 찾아본다.
   const mockStation = mockEvStations.find((s) => s.statId === statId);
   if (mockStation) {
-    return { station: { ...mockStation, chargers: [] }, source: "mock" };
+    return { station: { ...mockStation, chargers: [] }, updatedAt: new Date().toISOString(), source: "mock" };
   }
 
   return null; // 컨트롤러가 404 NOT_FOUND로 처리

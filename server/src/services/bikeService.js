@@ -24,6 +24,11 @@ function stripStationNamePrefix(name) {
   return (name ?? "").replace(/^\d+\.\s*/, "");
 }
 
+// "102. 망원역 1번출구 앞" → "102". 번호가 없으면 null
+function parseStationNo(name) {
+  return (name ?? "").match(/^(\d+)\./)?.[1] ?? null;
+}
+
 // 공공 API 필드명 → 우리 서비스 공통 형식으로 정규화 (9.5)
 function normalizeRow(row) {
   const lat = Number(row.stationLatitude);
@@ -31,7 +36,15 @@ function normalizeRow(row) {
   const total = Number(row.rackTotCnt);
   const available = Number(row.parkingBikeTotCnt);
   if (!row.stationId || !lat || !lng) return null; // 좌표 없는 데이터는 제외
-  return { stationId: row.stationId, name: stripStationNamePrefix(row.stationName), lat, lng, available, total };
+  return {
+    stationId: row.stationId,
+    stationNo: parseStationNo(row.stationName),
+    name: stripStationNamePrefix(row.stationName),
+    lat,
+    lng,
+    available,
+    total,
+  };
 }
 
 async function fetchPage(start, end) {

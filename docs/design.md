@@ -321,23 +321,32 @@ const [loading, error] = useKakaoLoader({
 | `chgerType` | 충전기 타입 (급속/완속 커넥터 종류) | 아이콘 구분 |
 | `output` | 충전 용량(kW) | 패널 |
 | `stat` | 충전기 상태 코드 | 가능/사용중 표시 |
-| `statUpdDt` | 상태 갱신 일시 | "N분 전 갱신" 표시 |
+| `statUpdDt` | 충전기 상태가 바뀐 일시 | 저장만 한다 ("N분 전 갱신"은 서버의 `updatedAt` 사용) |
+| `parkingFree` | 주차료 무료 여부 (Y 무료 / N 유료 / 빈 값은 현장 확인) | 패널 |
 | `limitYn` | 이용자 제한 여부 | 제한 충전소 표시 |
 
 필드명은 데이터셋 명세 기준이며, 실제 응답(2026-12-23, 마포구 `zscode=11440`)에서 대소문자·존재 여부 확인 완료: `statNm, statId, chgerId, chgerType, addr, addrDetail, location, lat, lng, useTime, busiId, bnm, busiNm, busiCall, stat, statUpdDt, lastTsdt, lastTedt, nowTsdt, powerType, output, method, zcode, zscode, kind, kindDetail, parkingFree, note, limitYn, limitDetail, delYn, delDetail, trafficYn, year, floorNum, floorType, maker`. 표에 없던 `location`(빈 문자열), `method`(단독/동시), `kind`/`kindDetail` 등도 함께 내려온다.
 
 **충전기 상태 코드(`stat`)**
 
-실제 응답에서는 샘플 10건이 모두 `stat: "2"`(충전 대기)였다. 통용 코드표는 아래와 같고, 2 외 코드는 실제 사용 중/점검 중인 충전기를 만나면 추가 확인한다.
+코드표는 공식 활용가이드 v1.25 기준이다. 상태 막대 색은 사용 가능(초록), 충전 중(주황), 나머지(회색) 세 가지로 묶는다.
 
-| 코드 | 의미(통용) | 화면 표시 |
+| 코드 | 의미 | 화면 표시 |
 | --- | --- | --- |
-| 1 | 통신 이상 | 회색 "확인 불가" |
+| 0 | 알 수 없음 | 회색 "확인 불가" |
+| 1 | 통신 이상 | 회색 "통신 이상" |
 | 2 | 충전 대기 | 초록 "사용 가능" |
-| 3 | 충전 중 | 노랑 "사용 중" |
-| 4 | 운영 중지 | 회색 "중지" |
-| 5 | 점검 중 | 회색 "점검" |
+| 3 | 충전 중 | 주황 "충전 중" |
+| 4 | 운영 중지 | 회색 "운영 중지" |
+| 5 | 점검 중 | 회색 "점검 중" |
+| 6 | 예약 중 | 회색 "예약 중" |
 | 9 | 상태 미확인 | 회색 "확인 불가" |
+
+**충전기 타입 코드(`chgerType`)** (공식 활용가이드 v1.25)
+
+01 DC차데모, 02 AC완속, 03 DC차데모+AC3상, 04 DC콤보, 05 DC차데모+DC콤보, 06 DC차데모+AC3상+DC콤보, 07 AC3상, 08 DC콤보(완속), 09 NACS, 10 DC콤보+NACS, 11 DC콤보2(버스전용)
+
+급속/완속은 타입이 아니라 `output`으로 나눈다. 40kW 이상이면 급속(친환경자동차법 시행령 제18조의7 기준)이고, 섞인 충전소는 둘 다 표시한다.
 
 **데이터 양 문제와 대응 전략 (중요)**
 
@@ -357,6 +366,8 @@ const [loading, error] = useKakaoLoader({
 [1~5분마다 또는 요청이 올 때 캐시가 오래됐으면]
   getChargerStatus(zcode=11, period=10) 호출
   → 바뀐 충전기의 stat, statUpdDt만 캐시에 덮어쓰기
+  → 마지막 갱신 후 9분이 넘었으면 놓친 변경분이 있으므로 getChargerInfo 전체를 뒤에서 다시 받기
+     (그동안은 기존 데이터와 기존 updatedAt으로 응답)
 
 [프론트 요청 시]
   GET /api/mobility/ev?swLat&swLng&neLat&neLng
@@ -386,13 +397,13 @@ const [loading, error] = useKakaoLoader({
 | 필드 | 의미 | 우리 서비스에서 |
 | --- | --- | --- |
 | `stationId` | 대여소 ID | 찜 대상 ID |
-| `stationName` | 대여소 이름 (앞에 번호가 붙어 있음, 예: `"102. 망원역 1번출구 앞"`) | 패널 제목. `/^\d+\.\s*/` 제거 후 표시 |
-| `rackTotCnt` | 거치대 개수 | 빈 거치대 계산 |
+| `stationName` | 대여소 이름 (앞에 번호가 붙어 있음, 예: `"102. 망원역 1번출구 앞"`) | 패널 제목. `/^\d+\.\s*/` 제거 후 표시하고, 번호는 `stationNo`로 따로 내려준다 |
+| `rackTotCnt` | 거치대 개수 | 패널 막대 칸 수 |
 | `parkingBikeTotCnt` | 대여 가능 자전거 수 | 패널 핵심 숫자 |
 | `shared` | 거치율(%) | 마커 색 구분 |
 | `stationLatitude`, `stationLongitude` | 위도, 경도 | 마커 위치 |
 
-- 빈 거치대 수 = `rackTotCnt - parkingBikeTotCnt` (반납 가능 여부 표시에 사용)
+- 빈 거치대 수 = `rackTotCnt - parkingBikeTotCnt` 이지만, 빈 거치대가 없어도 반납할 수 있어 화면에는 쓰지 않는다. 거치대보다 자전거가 많은 곳도 흔하다
 
 **호출 전략**
 
@@ -568,10 +579,11 @@ users (1) ────< (N) favorites
 | Method | Path | 인증 | Query | 응답 data |
 | --- | --- | --- | --- | --- |
 | GET | `/mobility/ev` | X | `swLat, swLng, neLat, neLng` (선택) | `{ stations: [...], updatedAt, source }` |
-| GET | `/mobility/ev/:statId` | X | - | `{ station }` 충전기별 상태 포함 + `isPartner` |
+| GET | `/mobility/ev/:statId` | X | - | `{ station, updatedAt, source }` 충전기별 상태(`chargers`), `useTime`, `busiNm`, `parkingFree`, `isPartner` 포함 |
 | GET | `/mobility/bikes` | X | `swLat, swLng, neLat, neLng` (선택) | `{ stations: [...], updatedAt, source }` |
 
 - `source`: `"live"` | `"cache"` | `"mock"` → 프론트에서 "실시간 / N분 전 / 예시 데이터" 배지 표시
+- EV의 `updatedAt`은 전체 목록을 받은 시각이 아니라 **충전기 상태를 마지막으로 갱신한 시각**이다
 - EV 목록 응답 예시
   ```json
   {
@@ -758,6 +770,19 @@ PC (md 이상)                              모바일 (md 미만)
 - 마커 색: 사용 가능 있음(초록) / 충전 중이라 자리 없음(노랑) / 통신 이상·점검·중지로 이용 불가(회색), 제휴 충전소는 별 표시
 - 따릉이 마커 색: 잔여 0대(회색) / 1~3대(노랑) / 4대 이상(초록)
 - 데이터 출처 배지: "실시간" / "3분 전 데이터" / "예시 데이터"
+- 전기차 상세 패널 (위에서부터)
+  1. 태그(급속/완속, 제휴), 닫기, 충전소명(22px), 주소와 복사 버튼
+  2. 상태 카드: 사용 가능 수(44px), 충전기 1대당 1칸 막대(20칸마다 줄바꿈), 혼잡도 문구, 갱신 시각(11px, 목업이면 "예시 데이터")
+  3. 충전기 목록: 번호, 타입, kW, 상태. 4대가 넘으면 접고 `[전체 보기]`
+  4. 2×2 정보 칸: 이용 시간, 주차료, 운영 기관, 근처 따릉이(1km 안 가장 가까운 대여소, `/mobility/bikes`로 계산)
+  5. 하단 고정: `[찜하기]` 아래 `[이 충전소 예약하기]`. 비제휴는 안내 문구
+- 혼잡도: 사용 가능 30% 이상 "여유 있음"(초록) / 30% 미만 "곧 만석"(주황) / 0대이고 충전 중 있음 "만석"(빨강) / 0대이고 충전 중도 없음 "상태 확인 불가"(회색)
+- 따릉이 상세 패널 (위에서부터)
+  1. 태그(따릉이 대여소, 대여소 번호), 닫기, 대여소명(22px)
+  2. 상태 카드 하나: 대여 가능 수(44px), 거치대 1개당 1칸 막대, 거치대 사용 문구, 갱신 시각. 빈 거치대가 없어도 반납할 수 있어 반납 가능 수는 표시하지 않는다. 카드 색은 0(빨강) / 1~3(노랑) / 4 이상(초록)
+  3. 근처 다른 대여소: 1km 안에서 가까운 3곳의 거리와 대여 가능 수
+  4. 하단 고정: `[찜하기]` 아래 `[카카오맵으로 길찾기]` (`map.kakao.com/link/to`, 새 탭)
+- 모바일 시트는 요약과 하단 버튼(전기차 1·2·5, 따릉이 1·2·4)만 보이게 반만 열고, 위로 끌거나 손잡이를 누르면 전체를 보여준다. 반만 열린 상태에서 아래로 끌면 닫힌다
 
 **예약 화면**
 - 상단: 충전소명, 주소, "제휴 충전소" 배지
@@ -784,7 +809,8 @@ src/
 ├─ components/
 │  ├─ layout/        Navbar, BottomTabBar, ProtectedRoute
 │  ├─ map/           MobilityMap, StationLayer, LayerToggle, EvMarker, BikeMarker, ClusterMarker,
-│  │                 DetailPanel (PC), BottomSheet (모바일), EvDetail, BikeDetail
+│  │                 DetailPanel (PC), BottomSheet (모바일), DetailSheet (2단 시트), DetailLayout,
+│  │                 EvDetail, EvStatusCard, ChargerList, BikeDetail, CellBar, UpdatedLabel
 │  ├─ reserve/       DateTabs, SlotGrid, ReserveConfirmModal
 │  ├─ mypage/        ReservationCard, FavoriteCard, MyTabs
 │  ├─ landing/       Hero3D (처음엔 Hero3DPlaceholder), FeatureCards
