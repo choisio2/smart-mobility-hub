@@ -1,8 +1,7 @@
 /** 색상별 원 모양 마커 아이콘을 SVG data URI로 만든다. 카카오맵 MapMarker의 image 옵션에 쓴다. */
 const COLORS = {
   green: "#16a34a",
-  orange: "#ea580c",
-  red: "#dc2626",
+  yellow: "#eab308",
   gray: "#6b7280",
 };
 

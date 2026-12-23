@@ -214,6 +214,7 @@ async function getPartnerIdSet() {
 // ── 정규화: 충전소 → 목록용 요약 (8.3 응답 예시 그대로) ──
 function toSummary(station, partnerIds) {
   const available = station.chargers.filter((c) => c.stat === "2").length;
+  const charging = station.chargers.filter((c) => c.stat === "3").length; // 0이면 "모두 사용 중"이 아니라 고장·점검 등으로 못 쓰는 곳
   return {
     statId: station.statId,
     name: station.name,
@@ -221,6 +222,7 @@ function toSummary(station, partnerIds) {
     lat: station.lat,
     lng: station.lng,
     available,
+    charging,
     total: station.chargers.length,
     isPartner: partnerIds.has(station.statId),
   };

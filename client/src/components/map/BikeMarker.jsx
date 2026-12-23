@@ -1,10 +1,10 @@
-/** 따릉이 대여소 마커: 잔여 0대(빨강) / 1~3대(주황) / 4대 이상(초록) (10.2) */
+/** 따릉이 대여소 마커: 잔여 0대(회색) / 1~3대(노랑) / 4대 이상(초록) (10.2) */
 import { MapMarker } from "react-kakao-maps-sdk";
 import { circleMarkerImage } from "../../utils/markerIcon.js";
 
 function colorFor(station) {
-  if (station.available <= 0) return "red";
-  if (station.available <= 3) return "orange";
+  if (station.available <= 0) return "gray";
+  if (station.available <= 3) return "yellow";
   return "green";
 }
 
