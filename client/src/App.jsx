@@ -6,6 +6,7 @@ import ProtectedRoute from "./components/layout/ProtectedRoute.jsx";
 import LandingPage from "./pages/LandingPage.jsx";
 import MapPage from "./pages/MapPage.jsx";
 import ReservePage from "./pages/ReservePage.jsx";
+import EcoCityPage from "./pages/EcoCityPage.jsx";
 import MyPage from "./pages/MyPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
@@ -24,6 +25,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <ReservePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/eco-city"
+            element={
+              <ProtectedRoute>
+                <EcoCityPage />
               </ProtectedRoute>
             }
           />

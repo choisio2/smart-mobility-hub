@@ -218,7 +218,7 @@
 | HTTP | Axios | 인터셉터로 JWT 자동 첨부, 401 공통 처리 |
 | 지도 | Kakao Maps JS SDK + `react-kakao-maps-sdk` | 국내 주소·지명 정확도, React 컴포넌트로 마커·클러스터러 사용 가능 |
 | 애니메이션 | Framer Motion | 바텀 시트·사이드 패널 슬라이드 |
-| 3D | `three` 0.170 + `@react-three/fiber` 8 + `@react-three/drei` 9 | 랜딩 히어로 전용. 외부 모델 없이 기본 도형으로 제작. fiber 9는 React 19용이라 8을 쓴다 |
+| 3D | `three` 0.170 + `@react-three/fiber` 8 + `@react-three/drei` 9 | 랜딩과 에코 도시(21장) 전용. 외부 모델 없이 기본 도형으로 제작. fiber 9는 React 19용이라 8을 쓴다 |
 | 백엔드 | Node.js 26 LTS + Express | 수업의 MERN 스택 |
 | ODM | Mongoose | 스키마 정의, 인덱스, 검증 |
 | 인증 | jsonwebtoken, bcryptjs | 토큰 기반 인증, 비밀번호 해시 |
@@ -742,6 +742,7 @@ export const auth = (req, res, next) => {
 | `/` | LandingPage | X | 3D 히어로 + 스크롤 기능 소개 3개 |
 | `/map` | MapPage | X | 통합 지도. `?type=EV&id=...&lat=...&lng=...` 지원 |
 | `/reserve/:statId` | ReservePage | O | 날짜 탭 + 슬롯 그리드 (모바일은 페이지, PC는 모달로도 가능) |
+| `/eco-city` | EcoCityPage | O | 나의 3D 에코 도시, 이동 기록 (21장) |
 | `/mypage` | MyPage | O | 탭: 내 예약 / 찜한 충전소 / 찜한 따릉이 |
 | `/login` | LoginPage | X | 로그인 + 테스트 계정 버튼 + 회원가입 전환 |
 | `*` | NotFoundPage | X | |
@@ -753,8 +754,8 @@ export const auth = (req, res, next) => {
 **공통 레이아웃**
 - 색은 두 종류로 나눈다. UI 색(버튼·탭·링크·선택)은 검정·회색, 상태 색(이용 가능 초록 / 주의 노랑 / 없음·오류 빨강 / 확인 불가 회색)은 채도를 낮춰 정보 표시에만 쓴다. 값은 `client/tailwind.config.js`에 있다
 - 이모지 대신 선 아이콘(`common/Icons.jsx`)을 쓴다
-- 상단 고정 내비게이션: 로고 | `[지도]` `[마이페이지]` | 로그인/로그아웃
-- 모바일(`md` 미만): 상단은 로고와 로그인만, 하단 탭바에 `[홈] [지도] [마이]`
+- 상단 고정 내비게이션: 로고 | `Map` `My Eco City` `My Page` | 로그인/로그아웃
+- 모바일(`md` 미만): 상단은 로고와 로그인만, 하단 탭바에 `[홈] [지도] [에코 도시] [마이]`
 
 **지도 화면**
 ```
@@ -821,13 +822,15 @@ src/
 │  │                 DetailPanel (PC), BottomSheet (모바일), DetailSheet (2단 시트), DetailLayout,
 │  │                 EvDetail, EvStatusCard, ChargerList, BikeDetail, CellBar, UpdatedLabel
 │  ├─ reserve/       DateTabs, SlotGrid, ReserveConfirmModal
-│  ├─ mypage/        ReservationCard, FavoriteCard, MyTabs,
-│  │                 EcoTab, EcoLevelCard, EcoMonthCard, EcoActivityItem, EcoActivityModal
-│  ├─ landing/       ScrollStory, HeroSection, StorySection, FinalSection, SummaryCard, Hero3D, Hero3DBoundary,
+│  ├─ mypage/        ReservationCard, FavoriteCard, MyTabs
+│  ├─ landing/       ScrollStory, HeroSection, StorySection, FinalSection, SummaryCard, Hero3D,
 │  │                 storyTimeline(섹션 길이)
-│  │  └─ city/       CityScene, Ground, Road, EvCharger, ChargeRing, cityLayout(배치), roadPath, drivePath(주행)
+│  │  └─ city/       CityScene, Ground, EvCharger, ChargeRing, cityLayout(배치), roadPath, drivePath(주행)
 │  ├─ three/         랜딩·에코 도시 공용 3D 요소: Building, Tree, Bush, MainCar, ParkedCar, Bicycle, Bar,
-│  │                 BikeStation, Charger, MapPin, Slab, StudioLights, materials, carGeometry, constants
+│  │                 BikeStation, Charger, MapPin, Slab, RoadSurface, StudioLights, ThreeBoundary, materials,
+│  │                 carGeometry, roadGeometry, constants
+│  ├─ ecocity/       EcoCity(틀·드래그·저장·밤 모드), EcoCity3D(캔버스), CityItems(요소·레벨업), citySlots(배치),
+│  │                 EcoLevelCard, EcoMonthCard, EcoActivityItem, EcoActivityModal
 │  └─ common/        Button, Badge, Toast, Spinner, EmptyState, SourceBadge, FavoriteButton, Icons
 ```
 
@@ -845,7 +848,7 @@ src/
 
 ### 10.5 3D 히어로 원칙
 
-- 랜딩 첫 화면에만 사용. 지도·예약·마이페이지에는 3D를 띄우지 않는다.
+- 랜딩과 에코 도시(`/eco-city`, 21장)에만 사용. 지도·예약·마이페이지에는 3D를 띄우지 않는다.
 - 드래그 회전(OrbitControls) 사용 금지 → 모바일에서 스크롤 터치를 가로채기 때문. 캔버스는 `pointer-events: none`. 메인 차는 스크롤 위치에 맞춰 주행 곡선(`drivePath.js`)을 따라 달리고, 카메라는 차 이동량의 일부만 천천히 따라간다.
 - 스크롤은 Framer Motion `useScroll`로 읽는다. 브라우저 기본 스크롤을 그대로 써서 모바일에서도 막히지 않는다.
 - '동작 줄이기' 설정이면 섹션별 최종 위치만 보여준다. 모바일은 카메라 이동을 줄이고 빛 링을 뺀다.
@@ -866,7 +869,7 @@ smart-mobility/
 │  │  ├─ api/                    # axios 인스턴스, authApi, mobilityApi, favoriteApi, reservationApi
 │  │  ├─ components/             # 10.3 참고
 │  │  ├─ hooks/                  # useMediaQuery, useDebounce
-│  │  ├─ pages/                  # LandingPage, MapPage, ReservePage, MyPage, LoginPage, NotFoundPage
+│  │  ├─ pages/                  # LandingPage, MapPage, ReservePage, EcoCityPage, MyPage, LoginPage, NotFoundPage
 │  │  ├─ stores/                 # useAuthStore, useMapStore, useFavoriteStore
 │  │  ├─ utils/                  # 상태코드 변환, 날짜 포맷
 │  │  ├─ App.jsx
@@ -1283,7 +1286,7 @@ app.use(cors({
 | 1 | 0 | 빈 부지, 도로 한 줄, 내 차 한 대 |
 | 2 | 100 | 나무 3그루 |
 | 3 | 300 | 공원 잔디 구역 + 덤불 |
-| 4 | 600 | 따릉이 대여소 (자전거 수는 이번 달 따릉이 기록 수에 비례, 최대 6대) |
+| 4 | 600 | 따릉이 대여소 (자전거 수는 이번 달 따릉이 기록 1건당 1대, 최소 1대·최대 6대) |
 | 5 | 1,000 | 전기차 충전소 2기 |
 | 6 | 1,500 | 연못 |
 | 7 | 2,200 | 낮은 건물 3채 |
@@ -1295,11 +1298,11 @@ app.use(cors({
 
 **배치 방식:** 요소마다 정해진 자리(slot)가 있다. `citySlots.js`에 레벨별 좌표를 고정해 두면 새로고침해도 도시 모양이 항상 같다. 무작위 배치는 쓰지 않는다.
 
-**레벨업 연출:** 사용자 문서에 마지막으로 본 레벨(`cityLastSeenLevel`)을 저장해 두고, 현재 레벨이 더 높으면 새 요소가 아래에서 솟아오르며 나타나는 애니메이션(0.6초)을 한 번 보여준 뒤 값을 갱신한다.
+**레벨업 연출:** 사용자 문서에 마지막으로 본 레벨(`cityLastSeenLevel`)을 저장해 두고, 현재 레벨이 더 높으면 새 요소가 아래에서 솟아오르며 나타나는 애니메이션(0.6초)을 한 번 보여준 뒤 값을 갱신한다. 애니메이션이 끝난 뒤에 저장하므로 중간에 나가면 다음에 다시 재생된다. 기록을 지워 레벨이 내려가면 이 값도 함께 내려, 다시 오를 때 애니메이션이 또 재생된다.
 
 ### 21.4 화면 설계
 
-**위치:** 마이페이지에 탭 추가 → `내 예약 | 찜한 충전소 | 찜한 따릉이 | 나의 에코 도시`
+**위치:** 독립 페이지 `/eco-city` (로그인 필요). 상단 메뉴 `My Eco City`, 모바일은 하단 탭바 `에코 도시`
 
 **PC 레이아웃**
 ```
@@ -1355,7 +1358,7 @@ app.use(cors({
 
 | Method | Path | 인증 | 설명 |
 | --- | --- | --- | --- |
-| GET | `/api/eco/summary` | O | `{ points, level, levelName, currentLevelPoints, nextLevelPoints, nextUnlock, unlockedLevels, lastSeenLevel, thisMonth: { bikeKm, walkKm, evCharges, reservations } }` |
+| GET | `/api/eco/summary` | O | `{ points, level, levelName, currentLevelPoints, nextLevelPoints, nextUnlock, unlockedLevels, lastSeenLevel, thisMonth: { bikeKm, bikeRecords, walkKm, evCharges, reservations } }` |
 | GET | `/api/eco/activities` | O | `?month=2026-12` 기록 목록 (자동 예약 포인트 항목 포함, `auto: true` 표시) |
 | POST | `/api/eco/activities` | O | 기록 생성, 응답에 `{ activity, earnedPoints, levelUp: { from, to } \| null, notice }` |
 | PATCH | `/api/eco/activities/:id` | O | 본인 기록만 수정, 포인트 재계산. 종류(`type`)는 바꿀 수 없다 |
@@ -1371,7 +1374,8 @@ app.use(cors({
 - 랜딩의 도시 요소 컴포넌트(건물, 나무, 차, 자전거, 충전기, 핀)를 `components/three/`로 옮겨 랜딩과 에코 도시가 함께 쓴다.
 - 에코 도시는 정사각형 땅 하나 위에 `citySlots.js`의 슬롯을 `level <= 현재 레벨`인 것만 렌더링한다.
 - 카메라: 랜딩과 같은 Orthographic 아이소메트릭, 천천히 자동 회전(동작 줄이기 설정 시 정지)
-- 마우스 드래그 회전은 마이페이지에서만 허용해도 된다(스크롤 영역이 아니므로). 모바일에서는 끈다.
+- 마우스 드래그로 돌려 볼 수 있다. 터치는 받지 않아 모바일에서 스크롤을 막지 않는다.
+- 도시가 화면 밖에 있으면 그리기를 멈춘다.
 - 레벨 10 밤 모드: 배경을 짙은 남색, 창문을 발광 재질로 바꾸는 토글
 
 ### 21.8 어시스턴트와 연결
@@ -1403,7 +1407,7 @@ app.use(cors({
 | --- | --- |
 | A1 | 3D 요소 컴포넌트를 `components/three/`로 분리 (랜딩 동작 그대로 유지 확인) |
 | A2 | `ecoActivities` 모델, `ecoRules.js`, 에코 API, 시드 추가 |
-| A3 | 마이페이지 "나의 에코 도시" 탭: 레벨 카드, 기록 CRUD |
+| A3 | 나의 에코 도시 페이지(`/eco-city`): 레벨 카드, 기록 CRUD |
 | A4 | 3D 미니 도시 + 슬롯 + 레벨업 애니메이션 |
 | B1 | Gemini 키 발급, 무료 등급 모델·한도 확인, 카카오 REST 키 준비 |
 | B2 | 도구 함수(search_place, find_ev_stations 등)를 일반 함수로 먼저 만들고 단독 테스트 |

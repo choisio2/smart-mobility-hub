@@ -1,4 +1,4 @@
-/** 건물 하나: 몸통, 옥상 테두리, 창문. 옵션으로 차양·첨탑·초록 지붕을 붙인다. */
+/** 건물 하나: 몸통, 옥상 테두리, 창문. 옵션으로 차양·첨탑·초록 지붕을 붙인다. allSides면 네 면 모두 창문을 단다. */
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { Object3D } from "three";
 import { GROUND_Y } from "./constants.js";
@@ -39,20 +39,25 @@ function layoutFace(style, faceWidth, height) {
   }));
 }
 
-// 카메라에서 보이는 두 면(+x, +z)에만 창문을 붙이고, InstancedMesh로 한 번에 그린다
-function Windows({ style, size: [w, h, d] }) {
+// 랜딩은 카메라에서 보이는 두 면(+x, +z)에만, 도시가 도는 에코 도시는 네 면에 창문을 붙이고, InstancedMesh로 한 번에 그린다
+function Windows({ style, size: [w, h, d], allSides, material }) {
   const ref = useRef(null);
   const items = useMemo(() => {
-    const front = layoutFace(style, w, h).map((o) => ({
-      position: [o.along, o.y, d / 2],
-      scale: [o.width, o.height, 0.03],
-    }));
-    const side = layoutFace(style, d, h).map((o) => ({
-      position: [w / 2, o.y, o.along],
-      scale: [0.03, o.height, o.width],
-    }));
+    const signs = allSides ? [1, -1] : [1];
+    const front = signs.flatMap((sign) =>
+      layoutFace(style, w, h).map((o) => ({
+        position: [o.along, o.y, (sign * d) / 2],
+        scale: [o.width, o.height, 0.03],
+      })),
+    );
+    const side = signs.flatMap((sign) =>
+      layoutFace(style, d, h).map((o) => ({
+        position: [(sign * w) / 2, o.y, o.along],
+        scale: [0.03, o.height, o.width],
+      })),
+    );
     return [...front, ...side];
-  }, [style, w, h, d]);
+  }, [style, w, h, d, allSides]);
 
   useLayoutEffect(() => {
     const dummy = new Object3D();
@@ -67,7 +72,7 @@ function Windows({ style, size: [w, h, d] }) {
   }, [items]);
 
   return (
-    <instancedMesh ref={ref} args={[undefined, undefined, items.length]} material={MATERIALS.window}>
+    <instancedMesh ref={ref} args={[undefined, undefined, items.length]} material={material}>
       <boxGeometry />
     </instancedMesh>
   );
@@ -98,14 +103,24 @@ function Crown({ width, y }) {
 
 
 // ── 건물 ──
-export default function Building({ position: [x, z], size, tone = "surface", windows, awning, crown, greenRoof }) {
+export default function Building({
+  position: [x, z],
+  size,
+  tone = "surface",
+  windows,
+  awning,
+  crown,
+  greenRoof,
+  allSides = false,
+  windowMaterial = MATERIALS.window,
+}) {
   const [w, h, d] = size;
   const wall = MATERIALS[tone];
 
   return (
     <group position={[x, GROUND_Y, z]}>
       <Box size={size} position={[0, h / 2, 0]} material={wall} />
-      {windows && <Windows style={windows} size={size} />}
+      {windows && <Windows style={windows} size={size} allSides={allSides} material={windowMaterial} />}
 
       {greenRoof ? (
         <mesh position-y={h + 0.45} rotation-y={Math.PI / 4} material={MATERIALS.leaf} castShadow>

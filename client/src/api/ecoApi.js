@@ -21,6 +21,11 @@ export async function updateEcoActivity(id, values) {
   return data.data; // { activity, notice }
 }
 
+export async function updateSeenLevel() {
+  const { data } = await axiosClient.patch("/eco/seen-level");
+  return data.data; // { lastSeenLevel }
+}
+
 export async function deleteEcoActivity(id) {
   const { data } = await axiosClient.delete(`/eco/activities/${id}`);
   return data.data; // { id }

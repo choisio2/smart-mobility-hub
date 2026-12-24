@@ -1,9 +1,9 @@
 /** 랜딩 스크롤 이야기: 3D 캔버스는 화면에 고정하고, 그 위로 6개 섹션의 글이 지나간다. */
 import { Suspense, lazy, useRef } from "react";
 import { useReducedMotion, useScroll } from "framer-motion";
+import ThreeBoundary from "../three/ThreeBoundary.jsx";
 import { useMediaQuery } from "../../hooks/useMediaQuery.js";
 import FinalSection, { SourceFooter } from "./FinalSection.jsx";
-import Hero3DBoundary from "./Hero3DBoundary.jsx";
 import HeroSection from "./HeroSection.jsx";
 import StorySection from "./StorySection.jsx";
 import SummaryCard from "./SummaryCard.jsx";
@@ -46,11 +46,11 @@ export default function ScrollStory() {
         <div ref={stageRef} className="pointer-events-none sticky top-14 h-[--stage] overflow-hidden">
           <div className="absolute inset-x-0 bottom-0 top-[max(42%,300px)] min-[769px]:left-[36%] min-[769px]:top-0">
             <div className="hero-fade absolute inset-0">
-              <Hero3DBoundary>
+              <ThreeBoundary>
                 <Suspense fallback={null}>
                   <Hero3D {...shared} scrollY={scrollY} stageRef={stageRef} cardRef={cardRef} />
                 </Suspense>
-              </Hero3DBoundary>
+              </ThreeBoundary>
             </div>
             <SummaryCard cardRef={cardRef} />
           </div>

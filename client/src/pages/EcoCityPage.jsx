@@ -1,21 +1,24 @@
-/** 나의 에코 도시 탭: 레벨 카드, 이번 달 요약, 월별 기록 추가·수정·삭제 (21.4). 포인트와 레벨은 서버 응답만 쓴다. */
-import { useCallback, useEffect, useState } from "react";
+/** 나의 에코 도시 페이지: 3D 도시, 레벨 카드, 이번 달 요약, 월별 기록 추가·수정·삭제 (21.4). 포인트와 레벨은 서버 응답만 쓴다. */
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createEcoActivity,
   deleteEcoActivity,
   getEcoSummary,
   listEcoActivities,
   updateEcoActivity,
-} from "../../api/ecoApi.js";
-import { addMonths, todayKst } from "../../utils/date.js";
-import { activityTitle } from "../../utils/ecoLabel.js";
-import EmptyState from "../common/EmptyState.jsx";
-import Spinner from "../common/Spinner.jsx";
-import ReserveConfirmModal from "../reserve/ReserveConfirmModal.jsx";
-import EcoActivityItem from "./EcoActivityItem.jsx";
-import EcoActivityModal from "./EcoActivityModal.jsx";
-import EcoLevelCard from "./EcoLevelCard.jsx";
-import EcoMonthCard from "./EcoMonthCard.jsx";
+  updateSeenLevel,
+} from "../api/ecoApi.js";
+import { addMonths, todayKst } from "../utils/date.js";
+import { activityTitle } from "../utils/ecoLabel.js";
+import EmptyState from "../components/common/EmptyState.jsx";
+import Spinner from "../components/common/Spinner.jsx";
+import Toast from "../components/common/Toast.jsx";
+import EcoCity from "../components/ecocity/EcoCity.jsx";
+import ReserveConfirmModal from "../components/reserve/ReserveConfirmModal.jsx";
+import EcoActivityItem from "../components/ecocity/EcoActivityItem.jsx";
+import EcoActivityModal from "../components/ecocity/EcoActivityModal.jsx";
+import EcoLevelCard from "../components/ecocity/EcoLevelCard.jsx";
+import EcoMonthCard from "../components/ecocity/EcoMonthCard.jsx";
 
 // ── 안내 문구 ──
 function createdMessage({ earnedPoints, levelUp, notice }) {
@@ -27,8 +30,8 @@ function createdMessage({ earnedPoints, levelUp, notice }) {
 }
 
 
-// ── 탭 ──
-export default function EcoTab({ showToast }) {
+// ── 도시와 기록 ──
+function EcoContent({ showToast }) {
   const thisMonth = todayKst().slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
   const [summary, setSummary] = useState(null);
@@ -38,6 +41,7 @@ export default function EcoTab({ showToast }) {
   const [editing, setEditing] = useState(null); // {}면 새 기록, 기록이면 수정
   const [deleting, setDeleting] = useState(null);
   const [busy, setBusy] = useState(false);
+  const cityRef = useRef(null);
   const closeEditor = useCallback(() => setEditing(null), []);
   const closeDelete = useCallback(() => setDeleting(null), []);
 
@@ -59,6 +63,16 @@ export default function EcoTab({ showToast }) {
     };
   }, [month, version]);
 
+  // 새 요소를 다 보여준 뒤 불린다. 저장에 실패해도 다음에 열 때 한 번 더 재생될 뿐이라 알리지 않는다
+  const handleSeen = useCallback(async () => {
+    try {
+      const { lastSeenLevel } = await updateSeenLevel();
+      setSummary((prev) => ({ ...prev, lastSeenLevel }));
+    } catch {
+      // 조용히 넘어간다
+    }
+  }, []);
+
   const reload = () => setVersion((v) => v + 1);
 
   // 실패하면 에러를 그대로 던져 입력창이 닫히지 않고 이유를 보여주게 한다
@@ -67,7 +81,9 @@ export default function EcoTab({ showToast }) {
       const { notice } = await updateEcoActivity(editing._id, values);
       showToast({ message: notice ?? "기록을 수정했습니다." });
     } else {
-      showToast({ message: createdMessage(await createEcoActivity(values)) });
+      const created = await createEcoActivity(values);
+      showToast({ message: createdMessage(created) });
+      if (created.levelUp) cityRef.current.scrollIntoView({ block: "center" }); // 도시가 자라는 모습이 보이게 한다
     }
     setEditing(null);
     setMonth(values.date.slice(0, 7)); // 방금 쓴 기록이 보이는 달로 옮긴다
@@ -103,13 +119,18 @@ export default function EcoTab({ showToast }) {
 
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <EcoLevelCard summary={summary} />
-        <EcoMonthCard thisMonth={summary.thisMonth} />
+      <div className="grid gap-4 md:grid-cols-[3fr_2fr]">
+        <div ref={cityRef}>
+          <EcoCity summary={summary} onSeen={handleSeen} showToast={showToast} />
+        </div>
+        <div className="flex flex-col gap-4">
+          <EcoLevelCard summary={summary} />
+          <EcoMonthCard thisMonth={summary.thisMonth} />
+          <button type="button" onClick={() => setEditing({})} className="btn-primary w-full py-3">
+            이동 기록하기
+          </button>
+        </div>
       </div>
-      <button type="button" onClick={() => setEditing({})} className="btn-primary mt-4 w-full py-3">
-        이동 기록하기
-      </button>
 
       <div className="mt-8 flex items-center justify-between">
         <h2 className="font-semibold">
@@ -155,5 +176,21 @@ export default function EcoTab({ showToast }) {
         />
       )}
     </>
+  );
+}
+
+
+// ── 페이지 ──
+export default function EcoCityPage() {
+  const [toast, setToast] = useState(null);
+  const closeToast = useCallback(() => setToast(null), []);
+
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-8">
+      <h1 className="text-2xl font-bold tracking-tight">나의 에코 도시</h1>
+      <p className="mb-5 text-sm text-secondary">친환경 이동을 기록하면 도시가 자랍니다.</p>
+      <EcoContent showToast={setToast} />
+      <Toast toast={toast} onClose={closeToast} />
+    </div>
   );
 }

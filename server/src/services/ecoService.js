@@ -43,6 +43,7 @@ export async function getMonthStats(userId, month) {
   const roundKm = (km = 0) => Math.round(km * 10) / 10;
   return {
     bikeKm: roundKm(byType.BIKE?.km),
+    bikeRecords: byType.BIKE?.count ?? 0, // 에코 도시의 자전거 수를 정한다 (21.3)
     walkKm: roundKm(byType.WALK?.km),
     evCharges: byType.EV_CHARGE?.count ?? 0,
     reservations: reservations.length,
