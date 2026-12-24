@@ -773,6 +773,7 @@ PC (md 이상)                              모바일 (md 미만)
 - 지도 레벨 6 이상(멀리서 볼 때)은 격자로 묶어 검은 원으로 개수만 표시하고, 누르면 확대한다. 마커를 전부 만드는 `MarkerClusterer`는 서울 전체에서 화면이 7~13초 멈춰 직접 묶는 방식(`utils/gridCluster.js`)으로 바꿨다
 - 마커 색: 사용 가능 있음(초록) / 충전 중이라 자리 없음(노랑) / 통신 이상·점검·중지로 이용 불가(회색), 제휴 충전소는 별 표시
 - `[예약 가능 제휴만]` 버튼: 전기차 레이어에서 제휴 충전소만 보여준다. 받은 목록에서 걸러내므로 API를 다시 부르지 않는다
+- 마커의 초록(`#57D025`)·노랑(`#F5F419`)은 지도 위에서 잘 보이도록 화면의 상태 색보다 밝게 쓴다
 - 따릉이 마커 색: 잔여 0대(회색) / 1~3대(노랑) / 4대 이상(초록)
 - 데이터 출처 배지: "실시간" / "3분 전 데이터" / "예시 데이터"
 - 전기차 상세 패널 (위에서부터)
@@ -803,7 +804,7 @@ PC (md 이상)                              모바일 (md 미만)
 - 탭 2, 3 찜: 카드 클릭 → `/map?type=EV&id=...&lat=...&lng=...`, 하트 버튼으로 해제
 
 **랜딩 화면**
-- 1섹션(헤더 제외 화면 높이): 밝은 배경(`#F8FAFC`), 왼쪽 40% 타이틀·부제·`[Explore Map →]`, 아래쪽 스크롤 안내(첫 화면에만), 오른쪽 3D 도시 `<Hero3D />`. 768px 이하는 위아래로 쌓는다
+- 1섹션(헤더 제외 화면 높이): 밝은 배경(`#F8FAFC`), 왼쪽 40% 타이틀·부제·`[Explore Map →]`, 오른쪽 3D 도시 `<Hero3D />`. 768px 이하는 위아래로 쌓는다
 - 3D 캔버스는 화면에 고정(`position: sticky`)하고 그 위로 글이 지나간다. 스크롤에 맞춰 메인 차가 달린다
 - 2섹션 지금 서울은: 차 옆 카드에 `/mobility/summary` 결과 표시
 - 3~5섹션: 통합 지도(대여소 옆) / 충전기 예약(충전 칸에 정지, 빛 링) / 찜·마이페이지(핀 쪽으로 이동)
@@ -820,7 +821,7 @@ src/
 │  │                 EvDetail, EvStatusCard, ChargerList, BikeDetail, CellBar, UpdatedLabel
 │  ├─ reserve/       DateTabs, SlotGrid, ReserveConfirmModal
 │  ├─ mypage/        ReservationCard, FavoriteCard, MyTabs
-│  ├─ landing/       ScrollStory, HeroSection, ScrollHint, StorySection, FinalSection, SummaryCard, Hero3D, Hero3DBoundary,
+│  ├─ landing/       ScrollStory, HeroSection, StorySection, FinalSection, SummaryCard, Hero3D, Hero3DBoundary,
 │  │                 storyTimeline(섹션 길이)
 │  │  └─ city/       CityScene, StudioLights, Ground, Road, Building, Tree, Bush, MainCar, ParkedCar,
 │  │                 Bicycle, Bar, BikeStation, EvCharger, ChargeRing, MapPin + 데이터(cityLayout, roadPath, drivePath, materials, carGeometry)
@@ -1073,3 +1074,348 @@ app.use(cors({
 - MongoDB Atlas 요금: https://www.mongodb.com/pricing
 - Cloudflare Pages SPA 서빙 규칙: https://developers.cloudflare.com/pages/configuration/serving-pages/
 - 서울시 전기차 충전기 현황(2024.10): https://news.seoul.go.kr/env/?p=561131
+
+
+# 설계서 추가: AI 모빌리티 어시스턴트 + 나의 3D 에코 도시
+
+> `docs/design.md`에 이어지는 추가 설계 (20장, 21장)
+> 작성일: 2026-12-24
+> **[확인 필요]** 표시는 실제 호출이나 공식 문서로 아직 검증하지 않은 항목이다.
+
+---
+
+## 20. AI 모빌리티 어시스턴트
+
+### 20.1 개요
+
+사용자가 자연어로 질문하면 Gemini가 질문을 해석하고, **우리 서버가 가진 실시간 충전소·따릉이 데이터를 도구(function calling)로 조회**한 뒤 그 결과만을 근거로 답하는 챗봇이다.
+
+핵심 원칙은 두 가지다.
+- **AI는 숫자를 지어내지 않는다.** 충전 가능 대수, 거리, 대여 가능 대수는 반드시 서버 도구가 돌려준 값만 쓴다.
+- **AI는 직접 데이터를 바꾸지 않는다.** 예약처럼 데이터를 바꾸는 일은 AI가 "예약 제안 카드"만 보여주고, 실제 예약은 사용자가 버튼을 눌러 기존 예약 API로 처리한다.
+
+### 20.2 예시 질문과 기대 동작
+
+| 질문 | AI가 호출하는 도구 | 답변 형태 |
+| --- | --- | --- |
+| 홍대입구역 근처에 지금 빈 급속 충전기 있어? | `search_place` → `find_ev_stations` | 가까운 순 충전소 3곳 카드 |
+| 내 주변 따릉이 대여소 알려줘 | `find_bike_stations` (브라우저 현재 위치 사용) | 대여 가능 대수가 많은 순 카드 |
+| 여의도에서 따릉이 반납할 곳 | `search_place` → `find_bike_stations(minEmptyRacks)` | 빈 거치대가 있는 대여소 카드 |
+| 창천공영주차장 내일 오후에 예약 돼? | `get_reservation_slots` | 가능한 시간 목록 + 예약 제안 카드 |
+| 내 예약 언제야? | `get_my_reservations` (로그인 필요) | 예약 목록 요약 |
+| 내 에코 포인트 몇 점이야? | `get_my_eco_summary` (21장) | 레벨, 포인트, 다음 레벨까지 남은 점수 |
+| 오늘 점심 뭐 먹지? | 없음 | 서비스 범위 밖이라고 정중히 안내 |
+
+### 20.3 화면 설계
+
+**진입점**
+- 지도(`/map`)와 마이페이지 우측 하단에 원형 플로팅 버튼(검정, 말풍선 아이콘)
+- 랜딩에는 두지 않는다(3D 장면을 가리지 않기 위해)
+
+**채팅 패널**
+- PC: 우측에서 열리는 패널(너비 400px). 지도는 그대로 보임
+- 모바일: 화면 아래에서 올라오는 전체 높이 시트
+- 구성
+  - 상단: "모빌리티 어시스턴트" 제목, 닫기, 대화 초기화
+  - 첫 화면: 짧은 소개 한 줄 + 추천 질문 칩 4개 (위 표의 예시)
+  - 메시지: 사용자 말풍선(오른쪽, 검정), AI 말풍선(왼쪽, 연회색)
+  - **결과 카드**: AI 답변 아래에 충전소·대여소 카드 목록. 이름, 거리, 충전 가능 `2 / 6` 또는 대여 가능 `5대`, 상태 색. 누르면 지도에서 해당 마커로 이동하고 상세 패널이 열림
+  - **예약 제안 카드**: "내일 14:00 예약하기" 버튼 → 기존 예약 화면(`/reserve/:statId?date=...&slot=...`)으로 이동
+  - 로딩 중: "실시간 데이터를 확인하고 있어요" + 점 세 개 애니메이션
+  - 입력창: 최대 300자, Enter 전송, Shift+Enter 줄바꿈
+- 디자인 시스템(화이트·매트 블랙)을 그대로 따르고, AI 답변에 이모지를 쓰지 않는다
+
+### 20.4 동작 구조
+
+```
+[브라우저]
+  사용자 질문 + 최근 대화(최대 10개) + 현재 위치(허용 시) + 지도 중심 좌표
+        │ POST /api/assistant/chat
+        ▼
+[Express 서버]
+  1. 입력 검증, 요청 제한 확인
+  2. Gemini 호출 (시스템 프롬프트 + 대화 + 도구 선언)
+  3. Gemini가 도구 호출을 요청하면 → 서버가 직접 실행
+       search_place       → 카카오 로컬 키워드 검색 (REST)
+       find_ev_stations   → 기존 evService 캐시
+       find_bike_stations → 기존 bikeService 캐시
+       get_reservation_slots / get_my_reservations → MongoDB
+     → 결과를 Gemini에 돌려줌 (최대 3회 반복)
+  4. Gemini의 최종 답변 텍스트 + 서버가 도구 결과로 만든 카드 목록 응답
+        │
+        ▼
+[브라우저] 답변 텍스트와 카드 렌더링
+```
+
+**카드는 서버가 만든다.** Gemini가 답변 문장 안에 숫자를 쓰더라도, 화면의 카드는 도구 결과에서 서버가 직접 만든 값으로 그린다. 그래서 AI가 숫자를 잘못 옮겨도 카드는 항상 정확하다.
+
+**대화 저장:** 서버에 대화를 저장하지 않는다(무상태). 브라우저가 최근 대화 10개까지만 함께 보낸다. 구현이 단순하고 개인정보 부담이 적다. 새로고침하면 대화가 초기화된다.
+
+### 20.5 도구(Function) 정의
+
+| 도구 | 파라미터 | 반환 | 비고 |
+| --- | --- | --- | --- |
+| `search_place` | `query` (예: "홍대입구역") | `[{ name, address, lat, lng }]` 최대 3개 | 서울 밖 결과는 제외 |
+| `find_ev_stations` | `lat`, `lng`, `radiusM`(기본 1000, 최대 3000), `onlyAvailable`(bool), `chargerType`("FAST"/"SLOW"/"ANY"), `partnerOnly`(bool), `limit`(기본 3, 최대 5) | `[{ statId, name, address, lat, lng, distanceM, available, total, isPartner, fastCount, slowCount }]` | 가까운 순 |
+| `find_bike_stations` | `lat`, `lng`, `radiusM`, `minBikes`(대여용), `minEmptyRacks`(반납용), `limit` | `[{ stationId, name, lat, lng, distanceM, bikes, emptyRacks }]` | |
+| `get_reservation_slots` | `statId`, `date`(YYYY-MM-DD) | `{ isPartner, slots: [{ time, status }] }` | 비제휴면 isPartner false |
+| `get_my_reservations` | 없음 | `[{ stationName, date, timeSlot }]` 다가오는 예약만 | 로그인 필요, 아니면 "로그인 필요" 반환 |
+| `get_my_eco_summary` | 없음 | `{ level, points, nextLevelPoints }` | 21장, 로그인 필요 |
+
+- 날짜 표현("내일", "모레", "토요일")은 시스템 프롬프트에 **오늘 날짜(한국 시간)**를 넣어 AI가 `YYYY-MM-DD`로 바꾸게 한다.
+- "내 주변", "여기"는 브라우저가 보낸 현재 위치(없으면 지도 중심 좌표)를 쓴다.
+- 거리 계산은 하버사인 공식으로 서버에서 한다.
+
+### 20.6 시스템 프롬프트 초안
+
+```
+너는 서울 스마트 모빌리티 서비스의 안내 도우미다.
+오늘은 {YYYY-MM-DD (요일)}, 현재 시각은 {HH:mm}(한국 시간)이다.
+사용자 현재 위치: {lat, lng 또는 "알 수 없음"}
+
+규칙:
+- 서울의 전기차 충전소, 따릉이 대여소, 이 서비스의 예약·찜·에코 포인트에 관한 질문만 답한다.
+  그 밖의 질문에는 이 서비스에서 도울 수 있는 일을 짧게 안내한다.
+- 충전 가능 대수, 대여 가능 대수, 거리, 예약 가능 시간은 반드시 도구 결과만 근거로 말한다.
+  도구 결과가 없거나 비어 있으면 모른다고 말하고 지어내지 않는다.
+- 장소 이름이 나오면 먼저 search_place로 좌표를 찾는다.
+- 예약을 직접 하지 않는다. 가능한 시간을 알려주고 예약 버튼을 누르도록 안내한다.
+- 존댓말로 3문장 이내로 짧게 답한다. 목록은 카드로 따로 보여지므로 문장에서 길게 나열하지 않는다.
+- 이모지를 쓰지 않는다.
+```
+
+### 20.7 API 명세
+
+**POST `/api/assistant/chat`** (로그인 선택, 로그인 시 개인 도구 사용 가능)
+
+요청
+```json
+{
+  "message": "홍대입구역 근처 빈 급속 충전기",
+  "history": [{ "role": "user", "text": "..." }, { "role": "model", "text": "..." }],
+  "location": { "lat": 37.557, "lng": 126.924 },
+  "mapCenter": { "lat": 37.55, "lng": 126.94 }
+}
+```
+
+응답
+```json
+{
+  "success": true,
+  "data": {
+    "reply": "홍대입구역 근처에 지금 급속 충전이 가능한 곳이 2곳 있어요. 가장 가까운 곳은 약 350m 거리입니다.",
+    "cards": [
+      { "type": "EV", "id": "ME000123", "name": "○○ 공영주차장", "lat": 37.55, "lng": 126.92,
+        "distanceM": 350, "available": 2, "total": 4, "isPartner": true }
+    ],
+    "actions": [
+      { "type": "RESERVE", "statId": "ME000123", "date": "2026-12-25", "timeSlot": "14:00" }
+    ],
+    "usedTools": ["search_place", "find_ev_stations"]
+  }
+}
+```
+- `usedTools`는 화면 하단에 작게 "실시간 충전소 데이터 기준"처럼 출처 표시에 쓴다.
+
+에러: `400 MESSAGE_TOO_LONG`, `429 TOO_MANY_REQUESTS`, `503 AI_UNAVAILABLE`(Gemini 장애 시 "지금은 답변할 수 없어요. 지도에서 직접 찾아보세요." 안내)
+
+### 20.8 보안과 비용 관리
+
+| 항목 | 방법 |
+| --- | --- |
+| API 키 | `GEMINI_API_KEY`, `KAKAO_REST_KEY`는 서버 `.env`에만 |
+| 요청 제한 | `express-rate-limit`로 IP당 1분 10회, 하루 100회 |
+| 입력 제한 | 메시지 300자, 대화 기록 10개 |
+| 도구 반복 제한 | 한 질문당 도구 호출 최대 3회 |
+| 개인 데이터 | `get_my_*` 도구는 JWT로 확인된 본인 데이터만, 비로그인 시 "로그인이 필요해요" 반환 |
+| 프롬프트 주입 | 사용자 입력은 시스템 프롬프트와 분리해 전달, 도구는 읽기 전용만 제공 |
+| 타임아웃 | Gemini 호출 15초, 초과 시 503 |
+
+### 20.9 사용 기술
+
+| 항목 | 내용 |
+| --- | --- |
+| SDK | `@google/genai` (Node.js) |
+| 모델 | 환경 변수 `GEMINI_MODEL`로 지정. Gemini 모델 문서는 새 프로젝트에 `gemini-3.5-flash-lite` 또는 `gemini-3.8-flash`를 권장한다. **[확인 필요]** 내 프로젝트 무료 등급에서 쓸 수 있는 모델과 하루 호출 한도를 Google AI Studio의 Rate limits 화면에서 확인 |
+| 키 발급 | Google AI Studio에서 API 키 발급 |
+| 장소 검색 | 카카오 로컬 API 키워드 장소 검색 (REST API 키, 서버에서 호출). 지도와 같은 카카오 앱의 REST API 키 사용 |
+| 데이터 처리 | 무료 등급은 입력이 제품 개선에 사용될 수 있다 → 개인정보(이름, 이메일)는 프롬프트에 넣지 않는다 |
+
+### 20.10 테스트 시나리오
+
+- [ ] 추천 질문 칩 4개가 모두 카드와 함께 답변됨
+- [ ] 카드 클릭 시 지도 이동 + 상세 패널 열림
+- [ ] "내일 14시 예약" 질문 → 예약 제안 카드 → 예약 화면에 날짜·시간이 미리 선택됨
+- [ ] 비로그인으로 "내 예약" 질문 → 로그인 안내
+- [ ] 서비스 밖 질문 → 정중한 범위 안내
+- [ ] API 키를 틀리게 해도 화면이 깨지지 않고 503 안내 문구 표시
+- [ ] 1분에 11번 질문 시 429 안내
+
+---
+
+## 21. 나의 3D 에코 도시
+
+### 21.1 개요
+
+친환경 이동을 기록하면 **에코 포인트**가 쌓이고, 레벨이 오를수록 랜딩과 같은 스타일의 **나만의 3D 미니 도시**에 나무, 공원, 따릉이 대여소, 충전소가 하나씩 늘어난다. 랜딩에서 만든 3D 컴포넌트를 재사용한다.
+
+**숫자의 정직성:** 탄소 절감량(kg CO2)은 근거 있는 계수가 확보될 때만 보조 정보로 표시한다. 기본 지표는 서비스 안의 규칙으로 정한 "에코 포인트"이므로 꾸며낸 환경 수치를 보여주지 않는다.
+
+### 21.2 포인트 규칙
+
+| 활동 | 기록 방법 | 포인트 | 하루 상한 |
+| --- | --- | --- | --- |
+| 따릉이 이동 | 직접 기록 (거리 km) | 1km당 10점 | 30km (300점) |
+| 도보 이동 | 직접 기록 (거리 km) | 1km당 10점 | 15km (150점) |
+| 전기차 충전 | 직접 기록 (충전량 kWh, 선택) | 1회 30점 | 2회 |
+| 충전기 예약 이용 | **자동**: 지난 예약 중 취소되지 않은 것 | 1건 20점 | - |
+
+- 예약 포인트는 저장하지 않고 요약 계산 때 예약 컬렉션에서 세서 더한다(이중 기록 방지).
+- 미래 날짜 기록은 막는다. 과거는 최근 30일까지만 기록 가능.
+
+### 21.3 레벨과 도시 성장
+
+| 레벨 | 누적 포인트 | 새로 생기는 것 |
+| --- | --- | --- |
+| 1 | 0 | 빈 부지, 도로 한 줄, 내 차 한 대 |
+| 2 | 100 | 나무 3그루 |
+| 3 | 300 | 공원 잔디 구역 + 덤불 |
+| 4 | 600 | 따릉이 대여소 (자전거 수는 이번 달 따릉이 기록 수에 비례, 최대 6대) |
+| 5 | 1,000 | 전기차 충전소 2기 |
+| 6 | 1,500 | 연못 |
+| 7 | 2,200 | 낮은 건물 3채 |
+| 8 | 3,000 | 고층 빌딩 + 나무 추가 |
+| 9 | 4,000 | 도로 확장 + 자동차가 도로를 순환 주행 |
+| 10 | 5,500 | 도시 완성: 밤 조명 모드(창문 불빛) 해금 |
+
+**배치 방식:** 요소마다 정해진 자리(slot)가 있다. `citySlots.js`에 레벨별 좌표를 고정해 두면 새로고침해도 도시 모양이 항상 같다. 무작위 배치는 쓰지 않는다.
+
+**레벨업 연출:** 사용자 문서에 마지막으로 본 레벨(`cityLastSeenLevel`)을 저장해 두고, 현재 레벨이 더 높으면 새 요소가 아래에서 솟아오르며 나타나는 애니메이션(0.6초)을 한 번 보여준 뒤 값을 갱신한다.
+
+### 21.4 화면 설계
+
+**위치:** 마이페이지에 탭 추가 → `내 예약 | 찜한 충전소 | 찜한 따릉이 | 나의 에코 도시`
+
+**PC 레이아웃**
+```
+┌──────────────────────────────┬─────────────────────┐
+│                              │ Lv.4  초록 동네       │
+│        3D 미니 도시            │ 720 pt              │
+│     (정사각형, 아이소메트릭)     │ ████████░░  다음 600→1000 │
+│                              │ 다음 해금: 전기차 충전소  │
+│                              ├─────────────────────┤
+│                              │ 이번 달                │
+│                              │ 따릉이 12km · 도보 8km │
+│                              │ 충전 3회 · 예약 2건     │
+│                              ├─────────────────────┤
+│  [이미지로 저장]                │ [+ 이동 기록하기]       │
+└──────────────────────────────┴─────────────────────┘
+ 최근 기록
+ 12/23 따릉이 3.2km  +32pt   [수정] [삭제]
+ 12/22 전기차 충전 40kWh  +30pt  [수정] [삭제]
+ 12/20 충전기 예약 이용 (자동)  +20pt
+```
+
+**모바일:** 도시 → 레벨 카드 → 이번 달 → 기록 목록 순서로 세로 배치
+
+**기록 모달:** 종류 선택(따릉이/도보/전기차 충전) → 날짜 → 거리 또는 충전량 → 메모(선택) → 저장. 저장 직후 예상 획득 포인트를 토스트로 표시하고, 레벨이 오르면 도시 애니메이션 재생.
+
+**이미지로 저장:** 캔버스를 PNG로 내려받기 (`preserveDrawingBuffer: true` 필요). 발표 때 "내 도시 공유" 시연용.
+
+### 21.5 데이터베이스
+
+**`ecoActivities` (신규)**
+
+| 필드 | 타입 | 제약 | 설명 |
+| --- | --- | --- | --- |
+| `userId` | ObjectId | required, ref User | |
+| `type` | String | enum `BIKE`, `WALK`, `EV_CHARGE` | |
+| `date` | String | `YYYY-MM-DD`, 한국 시간 | 미래 불가, 30일 이내 |
+| `distanceKm` | Number | BIKE·WALK 필수, 0.1~100 | |
+| `energyKwh` | Number | EV_CHARGE 선택, 0~200 | |
+| `memo` | String | 최대 100자 | |
+| `points` | Number | 서버가 계산해서 저장 | 클라이언트 값 신뢰 금지 |
+| `createdAt` | Date | timestamps | |
+
+인덱스: `{ userId: 1, date: -1 }`
+
+**`users` 필드 추가**
+- `cityLastSeenLevel`: Number, 기본 1
+
+**하루 상한 처리:** 기록 저장 시 같은 날 같은 종류의 기존 포인트 합을 구해, 상한을 넘는 만큼은 0점 처리하고 응답에 "오늘 따릉이 포인트 상한에 도달했어요" 안내를 담는다.
+
+### 21.6 API 명세
+
+| Method | Path | 인증 | 설명 |
+| --- | --- | --- | --- |
+| GET | `/api/eco/summary` | O | `{ points, level, levelName, currentLevelPoints, nextLevelPoints, nextUnlock, unlockedLevels, lastSeenLevel, thisMonth: { bikeKm, walkKm, evCharges, reservations } }` |
+| GET | `/api/eco/activities` | O | `?month=2026-12` 기록 목록 (자동 예약 포인트 항목 포함, `auto: true` 표시) |
+| POST | `/api/eco/activities` | O | 기록 생성, 응답에 `{ activity, earnedPoints, levelUp: { from, to } \| null }` |
+| PATCH | `/api/eco/activities/:id` | O | 본인 기록만 수정, 포인트 재계산 |
+| DELETE | `/api/eco/activities/:id` | O | 본인 기록만 삭제 |
+| PATCH | `/api/eco/seen-level` | O | `cityLastSeenLevel` 갱신 |
+
+레벨 기준표와 포인트 규칙은 서버 상수 파일 하나(`ecoRules.js`)로 관리하고, 프론트는 `/summary` 응답만 사용한다.
+
+### 21.7 3D 구현
+
+- 랜딩의 도시 요소 컴포넌트(건물, 나무, 차, 자전거, 충전기, 핀)를 `components/three/`로 옮겨 랜딩과 에코 도시가 함께 쓴다.
+- 에코 도시는 정사각형 땅 하나 위에 `citySlots.js`의 슬롯을 `level <= 현재 레벨`인 것만 렌더링한다.
+- 카메라: 랜딩과 같은 Orthographic 아이소메트릭, 천천히 자동 회전(동작 줄이기 설정 시 정지)
+- 마우스 드래그 회전은 마이페이지에서만 허용해도 된다(스크롤 영역이 아니므로). 모바일에서는 끈다.
+- 레벨 10 밤 모드: 배경을 짙은 남색, 창문을 발광 재질로 바꾸는 토글
+
+### 21.8 어시스턴트와 연결
+
+20장의 `get_my_eco_summary` 도구로 "내 에코 포인트 몇 점이야?", "다음 레벨까지 얼마나 남았어?"에 답한다. 두 기능이 하나의 서비스로 묶여 보이게 하는 연결 고리다.
+
+### 21.9 시드 데이터
+
+- `tester` 계정에 최근 2주간 기록 8~10건을 넣어 **레벨 4(약 650점)** 로 시작 → 채점자가 처음 열었을 때 도시가 어느 정도 채워져 있음
+- 다음 레벨까지 50점 정도만 남겨두어, 채점자가 "따릉이 5km" 하나만 기록해도 **레벨업 애니메이션을 바로 볼 수 있게** 설정
+
+### 21.10 테스트 시나리오
+
+- [ ] 기록 추가 → 포인트 반영 → 레벨업 시 새 요소 등장 애니메이션
+- [ ] 기록 삭제로 레벨이 내려가면 요소가 사라짐(애니메이션 없이)
+- [ ] 미래 날짜, 31일 전 날짜 기록 거부
+- [ ] 하루 상한 초과분 0점 처리와 안내
+- [ ] 다른 사용자 기록 수정·삭제 시 403
+- [ ] 지난 예약이 자동 포인트로 목록에 표시
+- [ ] 이미지로 저장 동작
+- [ ] 모바일에서 도시가 스크롤을 막지 않음
+
+---
+
+## 22. 구현 순서 (추가분)
+
+| 단계 | 작업 |
+| --- | --- |
+| A1 | 3D 요소 컴포넌트를 `components/three/`로 분리 (랜딩 동작 그대로 유지 확인) |
+| A2 | `ecoActivities` 모델, `ecoRules.js`, 에코 API, 시드 추가 |
+| A3 | 마이페이지 "나의 에코 도시" 탭: 레벨 카드, 기록 CRUD |
+| A4 | 3D 미니 도시 + 슬롯 + 레벨업 애니메이션 |
+| B1 | Gemini 키 발급, 무료 등급 모델·한도 확인, 카카오 REST 키 준비 |
+| B2 | 도구 함수(search_place, find_ev_stations 등)를 일반 함수로 먼저 만들고 단독 테스트 |
+| B3 | `/api/assistant/chat`에 Gemini 함수 호출 연결, 요청 제한 |
+| B4 | 채팅 패널 UI, 결과 카드, 지도 이동 연결 |
+| B5 | `get_my_eco_summary` 연결, 전체 시나리오 테스트 |
+
+에코 도시(A)를 먼저 하는 이유: 외부 API 의존이 없어 막힐 일이 적고, 어시스턴트(B)의 마지막 도구가 에코 데이터를 쓰기 때문이다.
+
+---
+
+## 23. 확인 필요 항목 (추가분)
+
+- [ ] Gemini 무료 등급에서 쓸 모델 ID와 하루 요청 한도 (Google AI Studio Rate limits 화면)
+- [ ] `@google/genai` 최신 버전의 함수 호출 응답 형식 (functionCalls 필드 이름)
+- [ ] 카카오 로컬 키워드 검색이 같은 앱의 REST API 키로 바로 호출되는지
+- [ ] 탄소 절감 계수를 표시할 경우 공식 출처
+
+## 참고 자료
+
+- Gemini API 모델 목록: https://ai.google.dev/gemini-api/docs/models
+- Gemini API 요청 한도: https://ai.google.dev/gemini-api/docs/rate-limits
+- Gemini API 요금(무료 등급 데이터 사용 정책 포함): https://ai.google.dev/gemini-api/docs/pricing
+- 함수 호출(Node.js 예시 포함): https://docs.cloud.google.com/vertex-ai/generative-ai/docs/multimodal/function-calling
+- 카카오 로컬 API: https://developers.kakao.com/docs/latest/ko/local/common

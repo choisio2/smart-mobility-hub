@@ -58,7 +58,7 @@ export default function ScrollStory() {
 
         {/* 무대와 같은 자리에서 시작해 그 위를 지나가는 글 */}
         <div className="relative z-10 mt-[calc(var(--stage)*-1)]">
-          <HeroSection scrollY={scrollY} stageRef={stageRef} reduceMotion={reduceMotion} />
+          <HeroSection />
           {STORIES.map((story, i) => (
             <StorySection key={story.title} {...shared} {...story} units={SECTION_UNITS[i + 1]} />
           ))}

@@ -58,6 +58,7 @@ cd client && npm run build   # 프론트 빌드
   - Secondary Text `#64748B`: 한글 서브타이틀, 보조 설명, 비활성 탭
   - Border / Building `#E2E8F0`: 카드 보더, 구분선, 3D 건물 블록
 - 상태 색상(정보 표시에만 사용): 이용 가능 `#4E8B57`, 주의 `#D9A23B`, 없음·오류 `#B5473F`, 확인 불가 `#94A3B8` → Tailwind `status-ok/warn/danger/off`
+- 지도 마커만 예외로 밝은 색 사용: 이용 가능 `#57D025`, 주의 `#F5F419` (`utils/markerIcon.js`)
 - 공용 클래스(`index.css`): `btn-primary`, `btn-secondary`, `text-link`, `field`
 - 3D 색상: 잔디 `#E2F0DF`, 나무 `#8FBC8B`, 나무 그림자 `#6B9B68`, 물 `#DCEAF7`
 - 글꼴: 제목 Inter 700(자간 좁게), 본문 Pretendard 400
