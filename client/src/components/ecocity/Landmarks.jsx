@@ -1,4 +1,4 @@
-/** 에코 도시 전용 요소: 가로등, 10레벨의 대관람차와 열기구. night면 전구가 빛난다 (21.3) */
+/** 에코 시티 전용 요소: 가로등, 10레벨의 대관람차와 열기구. night면 전구가 빛난다 (21.3) */
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, MeshBasicMaterial, MeshStandardMaterial } from "three";

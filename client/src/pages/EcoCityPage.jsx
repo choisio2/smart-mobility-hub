@@ -1,4 +1,4 @@
-/** 나의 에코 도시 페이지: 3D 도시, 레벨 카드, 이번 달 요약, 월별 기록 추가·수정·삭제 (21.4). 포인트와 레벨은 서버 응답만 쓴다. */
+/** 나의 에코 시티 페이지: 3D 도시, 레벨 카드, 이번 달 요약, 월별 기록 추가·수정·삭제 (21.4). 포인트와 레벨은 서버 응답만 쓴다. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createEcoActivity,
@@ -187,7 +187,7 @@ export default function EcoCityPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="text-2xl font-bold tracking-tight">나의 에코 도시</h1>
+      <h1 className="text-2xl font-bold tracking-tight">나의 에코 시티</h1>
       <p className="mb-5 text-sm text-secondary">친환경 이동을 기록하면 도시가 자랍니다.</p>
       <EcoContent showToast={setToast} />
       <Toast toast={toast} onClose={closeToast} />

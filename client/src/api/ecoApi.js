@@ -1,4 +1,4 @@
-/** 에코 도시 API 호출 (21.6) */
+/** 에코 시티 API 호출 (21.6) */
 import axiosClient from "./axiosClient.js";
 
 export async function getEcoSummary() {

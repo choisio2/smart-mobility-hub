@@ -1,4 +1,4 @@
-/** 에코 도시 레벨 안내: 레벨별 도시 미리보기, 필요 포인트, 적립 기준 (21.4). 기준값은 서버 응답만 쓴다. */
+/** 에코 시티 레벨 안내: 레벨별 도시 미리보기, 필요 포인트, 적립 기준 (21.4). 기준값은 서버 응답만 쓴다. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getEcoLevels, getEcoSummary } from "../api/ecoApi.js";
@@ -104,7 +104,7 @@ export default function EcoLevelsPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
       <Link to="/eco-city" className="text-link text-sm">
-        나의 에코 도시로 돌아가기
+        나의 에코 시티로 돌아가기
       </Link>
       <h1 className="mt-4 text-2xl font-bold tracking-tight">레벨 안내</h1>
       <p className="mb-5 text-sm text-secondary">레벨을 누르면 그 단계의 도시를 미리 볼 수 있습니다.</p>

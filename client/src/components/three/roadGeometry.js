@@ -1,4 +1,4 @@
-/** 도로용 도형: 모서리가 둥근 경로, 경로를 따라가는 띠와 중앙 점선. 랜딩과 에코 도시가 함께 쓴다. */
+/** 도로용 도형: 모서리가 둥근 경로, 경로를 따라가는 띠와 중앙 점선. 랜딩과 에코 시티가 함께 쓴다. */
 import { BufferGeometry, CurvePath, Float32BufferAttribute, LineCurve3, QuadraticBezierCurve3, Vector3 } from "three";
 
 const DASH_LENGTH = 0.65;

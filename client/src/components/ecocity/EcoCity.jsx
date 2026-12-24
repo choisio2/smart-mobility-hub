@@ -1,4 +1,4 @@
-/** 나의 3D 에코 도시: 지연 로딩, 마우스 드래그 회전, 밤 모드, 이미지로 저장 (21.4, 21.7). preview면 레벨 안내용이라 저장 버튼을 숨긴다 */
+/** 나의 3D 에코 시티: 지연 로딩, 마우스 드래그 회전, 밤 모드, 이미지로 저장 (21.4, 21.7). preview면 레벨 안내용이라 저장 버튼을 숨긴다 */
 import { Suspense, lazy, useRef, useState } from "react";
 import { useInView, useReducedMotion } from "framer-motion";
 import { useMediaQuery } from "../../hooks/useMediaQuery.js";
@@ -69,7 +69,7 @@ export default function EcoCity({ summary, onSeen, showToast, preview = false })
       <div
         ref={frameRef}
         role="img"
-        aria-label={`${preview ? "미리보기" : "나의"} 에코 도시, 레벨 ${level} ${levelName}`}
+        aria-label={`${preview ? "미리보기" : "나의"} 에코 시티, 레벨 ${level} ${levelName}`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}

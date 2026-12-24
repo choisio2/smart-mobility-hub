@@ -9,6 +9,7 @@
     "start": "node src/app.js",
     "add-partners": "node scripts/addPartners.mjs",
     "add-eco-seed": "node scripts/addEcoSeed.mjs",
+    "add-tester-seed": "node scripts/addTesterSeed.mjs",
     "check-apis": "node scripts/checkApis.mjs"
   },
   "dependencies": {

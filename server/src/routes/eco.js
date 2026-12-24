@@ -1,4 +1,4 @@
-/** 에코 도시 라우트: 모두 인증 필요 (21.6) */
+/** 에코 시티 라우트: 모두 인증 필요 (21.6) */
 import { Router } from "express";
 import { auth } from "../middlewares/auth.js";
 import {

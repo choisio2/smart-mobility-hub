@@ -1,4 +1,4 @@
-/** 에코 도시의 요소들: 현재 레벨까지 열린 것만 그리고, 처음 보는 요소는 땅에서 솟아오르게 한다 (21.3, 21.7) */
+/** 에코 시티의 요소들: 현재 레벨까지 열린 것만 그리고, 처음 보는 요소는 땅에서 솟아오르게 한다 (21.3, 21.7) */
 import { useLayoutEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { MathUtils } from "three";

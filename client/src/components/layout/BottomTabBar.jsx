@@ -1,10 +1,10 @@
-/** 모바일 하단 탭바: 홈 / 지도 / 에코 도시 / 마이 (10.2). md 이상 화면에서는 숨긴다 — 그쪽은 Navbar가 맡는다. */
+/** 모바일 하단 탭바: 홈 / 지도 / 에코 시티 / 마이 (10.2). md 이상 화면에서는 숨긴다 — 그쪽은 Navbar가 맡는다. */
 import { NavLink } from "react-router-dom";
 
 const TABS = [
   { to: "/", label: "홈" },
   { to: "/map", label: "지도" },
-  { to: "/eco-city", label: "에코 도시" },
+  { to: "/eco-city", label: "에코 시티" },
   { to: "/mypage", label: "마이" },
 ];
 

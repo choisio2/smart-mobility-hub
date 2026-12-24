@@ -218,7 +218,7 @@
 | HTTP | Axios | 인터셉터로 JWT 자동 첨부, 401 공통 처리 |
 | 지도 | Kakao Maps JS SDK + `react-kakao-maps-sdk` | 국내 주소·지명 정확도, React 컴포넌트로 마커·클러스터러 사용 가능 |
 | 애니메이션 | Framer Motion | 바텀 시트·사이드 패널 슬라이드 |
-| 3D | `three` 0.170 + `@react-three/fiber` 8 + `@react-three/drei` 9 | 랜딩과 에코 도시(21장) 전용. 외부 모델 없이 기본 도형으로 제작. fiber 9는 React 19용이라 8을 쓴다 |
+| 3D | `three` 0.170 + `@react-three/fiber` 8 + `@react-three/drei` 9 | 랜딩과 에코 시티(21장) 전용. 외부 모델 없이 기본 도형으로 제작. fiber 9는 React 19용이라 8을 쓴다 |
 | 백엔드 | Node.js 26 LTS + Express | 수업의 MERN 스택 |
 | ODM | Mongoose | 스키마 정의, 인덱스, 검증 |
 | 인증 | jsonwebtoken, bcryptjs | 토큰 기반 인증, 비밀번호 해시 |
@@ -469,7 +469,7 @@ users (1) ────< (N) favorites
 | `email` | String | required, unique, lowercase, trim | 로그인 ID |
 | `passwordHash` | String | required | bcrypt 해시 (원문 저장 금지) |
 | `nickname` | String | required, 2~20자 | 표시 이름 |
-| `cityLastSeenLevel` | Number | 기본 1 | 에코 도시에서 마지막으로 본 레벨 (21.3) |
+| `cityLastSeenLevel` | Number | 기본 1 | 에코 시티에서 마지막으로 본 레벨 (21.3) |
 | `createdAt`, `updatedAt` | Date | timestamps | |
 
 인덱스: `{ email: 1 }` unique
@@ -742,7 +742,7 @@ export const auth = (req, res, next) => {
 | `/` | LandingPage | X | 3D 히어로 + 스크롤 기능 소개 3개 |
 | `/map` | MapPage | X | 통합 지도. `?type=EV&id=...&lat=...&lng=...` 지원 |
 | `/reserve/:statId` | ReservePage | O | 날짜 탭 + 슬롯 그리드 (모바일은 페이지, PC는 모달로도 가능) |
-| `/eco-city` | EcoCityPage | O | 나의 3D 에코 도시, 이동 기록 (21장) |
+| `/eco-city` | EcoCityPage | O | 나의 3D 에코 시티, 이동 기록 (21장) |
 | `/eco-city/levels` | EcoLevelsPage | O | 레벨별 도시 미리보기, 필요 포인트, 적립 기준 (21장) |
 | `/mypage` | MyPage | O | 탭: 내 예약 / 찜한 충전소 / 찜한 따릉이 |
 | `/login` | LoginPage | X | 로그인 + 테스트 계정 버튼 + 회원가입 전환 |
@@ -756,7 +756,7 @@ export const auth = (req, res, next) => {
 - 색은 두 종류로 나눈다. UI 색(버튼·탭·링크·선택)은 검정·회색, 상태 색(이용 가능 초록 / 주의 노랑 / 없음·오류 빨강 / 확인 불가 회색)은 채도를 낮춰 정보 표시에만 쓴다. 값은 `client/tailwind.config.js`에 있다
 - 이모지 대신 선 아이콘(`common/Icons.jsx`)을 쓴다
 - 상단 고정 내비게이션: 로고 | `Map` `My Eco City` `My Page` | 로그인/로그아웃
-- 모바일(`md` 미만): 상단은 로고와 로그인만, 하단 탭바에 `[홈] [지도] [에코 도시] [마이]`
+- 모바일(`md` 미만): 상단은 로고와 로그인만, 하단 탭바에 `[홈] [지도] [에코 시티] [마이]`
 
 **지도 화면**
 ```
@@ -827,7 +827,7 @@ src/
 │  ├─ landing/       ScrollStory, HeroSection, StorySection, FinalSection, SummaryCard, Hero3D,
 │  │                 storyTimeline(섹션 길이)
 │  │  └─ city/       CityScene, Ground, EvCharger, ChargeRing, cityLayout(배치), roadPath, drivePath(주행)
-│  ├─ three/         랜딩·에코 도시 공용 3D 요소: Building, Tree, Bush, MainCar, ParkedCar, Bicycle, Bar,
+│  ├─ three/         랜딩·에코 시티 공용 3D 요소: Building, Tree, Bush, MainCar, ParkedCar, Bicycle, Bar,
 │  │                 BikeStation, Charger, MapPin, Slab, RoadSurface, StudioLights, ThreeBoundary, materials,
 │  │                 carGeometry, roadGeometry, constants
 │  ├─ ecocity/       EcoCity(틀·드래그·저장·밤 모드), EcoCity3D(캔버스), CityItems(요소·레벨업), Landmarks(가로등·관람차·열기구), citySlots(배치),
@@ -849,7 +849,7 @@ src/
 
 ### 10.5 3D 히어로 원칙
 
-- 랜딩과 에코 도시(`/eco-city`, 21장)에만 사용. 지도·예약·마이페이지에는 3D를 띄우지 않는다.
+- 랜딩과 에코 시티(`/eco-city`, 21장)에만 사용. 지도·예약·마이페이지에는 3D를 띄우지 않는다.
 - 드래그 회전(OrbitControls) 사용 금지 → 모바일에서 스크롤 터치를 가로채기 때문. 캔버스는 `pointer-events: none`. 메인 차는 스크롤 위치에 맞춰 주행 곡선(`drivePath.js`)을 따라 달리고, 카메라는 차 이동량의 일부만 천천히 따라간다.
 - 스크롤은 Framer Motion `useScroll`로 읽는다. 브라우저 기본 스크롤을 그대로 써서 모바일에서도 막히지 않는다.
 - '동작 줄이기' 설정이면 섹션별 최종 위치만 보여준다. 모바일은 카메라 이동을 줄이고 빛 링을 뺀다.
@@ -888,7 +888,7 @@ smart-mobility/
 │  │  ├─ services/               # evService.js, bikeService.js (공공 API 호출·정규화·캐시), ecoService.js (에코 포인트 집계)
 │  │  ├─ middlewares/            # auth.js, errorHandler.js, validate.js
 │  │  ├─ utils/                  # time.js (KST), slots.js, ecoRules.js (포인트·레벨 기준)
-│  │  ├─ data/                   # partnerStations.js (제휴 충전소 목록), ecoSeed.js (tester 에코 기록)
+│  │  ├─ data/                   # partnerStations.js (제휴 충전소 목록), ecoSeed.js (tester 에코 기록), testerSeed.js (tester 찜·예약)
 │  │  ├─ mocks/                  # mockEvStations.json, mockBikes.json
 │  │  └─ app.js
 │  ├─ scripts/                   # checkApis.mjs, addPartners.mjs, addEcoSeed.mjs 등 개발용 1회성 스크립트 (배포 대상 아님)
@@ -911,8 +911,8 @@ smart-mobility/
 | --- | --- | --- |
 | 유저 | `tester@demo.com` / `other@demo.com` (비밀번호 동일, 예: `demo1234`) | 채점용 계정, 마감 슬롯을 만들 타인 계정 |
 | 제휴 충전소 | 서울 25개 구의 실제 `statId` 54곳 (공영주차장·공공시설 위주, `server/src/data/partnerStations.js`). 기존 예약·찜을 지우지 않고 추가할 때는 `npm run add-partners` | 예약 가능 충전소 |
-| tester 찜 | 충전소 2~3곳, 따릉이 대여소 2~3곳 | 마이페이지가 처음부터 비어 있지 않게 |
-| tester 예약 | 오늘·내일 2~3건 | 조회·변경·취소 시연 |
+| tester 찜 | 충전소 6곳, 따릉이 대여소 4곳 (`server/src/data/testerSeed.js`) | 마이페이지가 처음부터 비어 있지 않게 |
+| tester 예약 | 오늘~5일 뒤 5건, 지난 예약 8건, 취소 2건. 기존 데이터를 지우지 않고 채울 때는 `npm run add-tester-seed` | 조회·변경·취소 시연, 에코 자동 포인트 |
 | other 예약 | 대표 제휴 충전소의 오늘·내일 14:00, 15:00 등 | 마감 슬롯 표시, 중복 예약 방지 시연 |
 
 - "오늘" 날짜는 시드 실행 시점 기준으로 계산한다. **채점 직전에 시드를 다시 실행**해야 예약이 "지난 예약"으로 밀리지 않는다.
@@ -1083,7 +1083,7 @@ app.use(cors({
 - 서울시 전기차 충전기 현황(2024.10): https://news.seoul.go.kr/env/?p=561131
 
 
-# 설계서 추가: 나의 3D 에코 도시
+# 설계서 추가: 나의 3D 에코 시티
 
 > `docs/design.md`에 이어지는 추가 설계. 장 번호는 코드 주석의 참조와 맞춰 21장부터 쓴다.
 > 작성일: 2026-12-24
@@ -1091,7 +1091,7 @@ app.use(cors({
 
 ---
 
-## 21. 나의 3D 에코 도시
+## 21. 나의 3D 에코 시티
 
 ### 21.1 개요
 
@@ -1134,7 +1134,7 @@ app.use(cors({
 
 ### 21.4 화면 설계
 
-**위치:** 독립 페이지 `/eco-city` (로그인 필요). 상단 메뉴 `My Eco City`, 모바일은 하단 탭바 `에코 도시`
+**위치:** 독립 페이지 `/eco-city` (로그인 필요). 상단 메뉴 `My Eco City`, 모바일은 하단 탭바 `에코 시티`
 
 **PC 레이아웃**
 ```
@@ -1206,8 +1206,8 @@ app.use(cors({
 
 ### 21.7 3D 구현
 
-- 랜딩의 도시 요소 컴포넌트(건물, 나무, 차, 자전거, 충전기, 핀)를 `components/three/`로 옮겨 랜딩과 에코 도시가 함께 쓴다.
-- 에코 도시는 정사각형 땅 하나 위에 `citySlots.js`의 슬롯을 `level <= 현재 레벨`인 것만 렌더링한다.
+- 랜딩의 도시 요소 컴포넌트(건물, 나무, 차, 자전거, 충전기, 핀)를 `components/three/`로 옮겨 랜딩과 에코 시티가 함께 쓴다.
+- 에코 시티는 정사각형 땅 하나 위에 `citySlots.js`의 슬롯을 `level <= 현재 레벨`인 것만 렌더링한다.
 - 카메라: 랜딩과 같은 Orthographic 아이소메트릭, 천천히 자동 회전(동작 줄이기 설정 시 정지)
 - 마우스 드래그로 돌려 볼 수 있다. 터치는 받지 않아 모바일에서 스크롤을 막지 않는다.
 - 도시가 화면 밖에 있으면 그리기를 멈춘다.
@@ -1215,8 +1215,8 @@ app.use(cors({
 
 ### 21.9 시드 데이터
 
-- `tester` 계정에 최근 2주간 기록 8~10건을 넣어 **레벨 4(약 950점)** 로 시작 → 채점자가 처음 열었을 때 도시가 어느 정도 채워져 있음
-- 다음 레벨까지 50점 정도만 남겨두어, 채점자가 "따릉이 5km" 하나만 기록해도 **레벨업 애니메이션을 바로 볼 수 있게** 설정. 예약 자동 포인트까지 합쳐 950~990점이 되도록 맞춘다
+- `tester` 계정에 최근 약 두 달간 기록 50여 건을 넣어 **레벨 9(약 5,400점)** 로 시작 → 채점자가 처음 열었을 때 도시가 거의 완성되어 있음
+- 채점자가 "따릉이 15km" 하나만 기록해도 레벨 10이 되어 **레벨업 애니메이션을 바로 볼 수 있게** 설정. 예약이 모두 지나 자동 포인트가 붙어도 5,490점이라 저절로 레벨 10이 되지는 않는다
 - 기존 예약·찜을 지우지 않고 에코 기록만 다시 넣을 때는 `npm run add-eco-seed`
 
 ### 21.10 테스트 시나리오
@@ -1238,7 +1238,7 @@ app.use(cors({
 | --- | --- |
 | A1 | 3D 요소 컴포넌트를 `components/three/`로 분리 (랜딩 동작 그대로 유지 확인) |
 | A2 | `ecoActivities` 모델, `ecoRules.js`, 에코 API, 시드 추가 |
-| A3 | 나의 에코 도시 페이지(`/eco-city`): 레벨 카드, 기록 CRUD |
+| A3 | 나의 에코 시티 페이지(`/eco-city`): 레벨 카드, 기록 CRUD |
 | A4 | 3D 미니 도시 + 슬롯 + 레벨업 애니메이션 |
 
 ---

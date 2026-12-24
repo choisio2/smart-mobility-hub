@@ -6,7 +6,7 @@
 - **모든 구현은 `docs/design.md` 설계서를 따른다.** 설계서와 다르게 구현해야 할 이유가 생기면 먼저 나에게 묻고, 합의되면 설계서도 함께 수정한다.
 
 ## 기술 스택
-- client: React 18 + Vite, React Router v6, Tailwind CSS, Zustand, Axios, react-kakao-maps-sdk, Framer Motion, three + @react-three/fiber 8 + @react-three/drei 9 (랜딩, 에코 도시 전용)
+- client: React 18 + Vite, React Router v6, Tailwind CSS, Zustand, Axios, react-kakao-maps-sdk, Framer Motion, three + @react-three/fiber 8 + @react-three/drei 9 (랜딩, 에코 시티 전용)
 - server: Node.js 26 (LTS), Express, Mongoose, jsonwebtoken, bcryptjs, dayjs(utc, timezone), fast-xml-parser
 - DB: MongoDB Atlas
 - 배포: Cloudflare Pages(client), Render(server)
@@ -26,6 +26,7 @@ cd server && npm run dev     # 백엔드 개발 서버 (nodemon)
 cd server && node seed.js    # 시드 데이터 초기화 (예약·찜도 모두 지워짐)
 cd server && npm run add-partners  # 제휴 충전소만 추가 (기존 데이터 유지)
 cd server && npm run add-eco-seed  # tester의 에코 기록만 다시 넣기 (예약·찜 유지)
+cd server && npm run add-tester-seed  # tester의 찜·예약 채우기 + 에코 기록 다시 넣기 (기존 찜·예약 유지)
 cd client && npm run dev     # 프론트 개발 서버 (http://localhost:5173)
 cd client && npm run build   # 프론트 빌드
 ```
@@ -47,7 +48,7 @@ cd client && npm run build   # 프론트 빌드
 - 수정·삭제 쿼리에는 항상 `userId: req.user.id` 조건을 함께 건다.
 - API 응답 형식은 설계서 8.1을 따른다. 성공 `{ success: true, data }`, 실패 `{ success: false, error: { code, message } }`
 - 예약 취소는 문서를 지우지 않고 `status`를 `CANCELLED`로 바꾼다.
-- 3D는 랜딩 페이지(`/`)와 나의 에코 도시 페이지(`/eco-city`)에만 쓴다. 지도·예약·마이페이지에는 넣지 않는다.
+- 3D는 랜딩 페이지(`/`)와 나의 에코 시티 페이지(`/eco-city`)에만 쓴다. 지도·예약·마이페이지에는 넣지 않는다.
 
 ## 디자인 시스템 (Smart Mobility Minimal)
 - 분위기: 흰 스튜디오 + 무광 검정의 에디토리얼 미니멀. 넓은 여백, 부드러운 그림자, 얇은 보더. 이모지·만화풍 아이콘·네온 그라데이션 금지

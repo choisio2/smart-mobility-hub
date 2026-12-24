@@ -1,4 +1,4 @@
-/** 에코 도시 캔버스: 아이소메트릭 카메라, 천천히 도는 도시, 낮·밤 조명 (21.7) */
+/** 에코 시티 캔버스: 아이소메트릭 카메라, 천천히 도는 도시, 낮·밤 조명 (21.7) */
 import { forwardRef, useEffect, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrthographicCamera } from "@react-three/drei";

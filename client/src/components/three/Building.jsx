@@ -39,7 +39,7 @@ function layoutFace(style, faceWidth, height) {
   }));
 }
 
-// 랜딩은 카메라에서 보이는 두 면(+x, +z)에만, 도시가 도는 에코 도시는 네 면에 창문을 붙이고, InstancedMesh로 한 번에 그린다
+// 랜딩은 카메라에서 보이는 두 면(+x, +z)에만, 도시가 도는 에코 시티는 네 면에 창문을 붙이고, InstancedMesh로 한 번에 그린다
 function Windows({ style, size: [w, h, d], allSides, material }) {
   const ref = useRef(null);
   const items = useMemo(() => {
