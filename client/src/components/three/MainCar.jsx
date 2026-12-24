@@ -1,11 +1,10 @@
-/** 메인 흰색 전기차. 바퀴 4개는 따로 돌릴 수 있고, 움직임은 Hero3D의 StoryDriver가 정한다. */
-import { useLayoutEffect, useMemo } from "react";
+/** 메인 흰색 전기차. 바퀴 4개는 따로 돌릴 수 있고, 움직임은 carRef로 바깥에서 정한다 (랜딩은 Hero3D의 StoryDriver). */
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { Shadow } from "@react-three/drei";
 import { createTaperedBox } from "./carGeometry.js";
-import { getDrivePose } from "./drivePath.js";
+import { ROAD_Y } from "./constants.js";
 import { COLORS, MATERIALS } from "./materials.js";
 
-const ROAD_Y = 0.15;
 const CAR_SCALE = 1.15;
 export const CAR_LAYER = 1;
 const WHEEL_RADIUS = 0.33;
@@ -38,8 +37,9 @@ function Wheel({ name, position }) {
   );
 }
 
-export default function MainCar({ carRef }) {
-  const { position, rotationY } = useMemo(() => getDrivePose(0), []);
+export default function MainCar({ position: [x, z], rotationY = 0, carRef }) {
+  const ownRef = useRef(null);
+  const ref = carRef ?? ownRef;
   const parts = useMemo(
     () => ({
       lower: createTaperedBox([1.46, 0.5, 3.4], 0.2, { front: 0.12, rear: 0.06, side: 0.03 }),
@@ -52,11 +52,11 @@ export default function MainCar({ carRef }) {
 
   // 도시 바닥 그림자(ContactShadows)는 한 번만 그리므로, 차가 떠난 자리에 남지 않게 다른 레이어에 둔다
   useLayoutEffect(() => {
-    carRef.current.traverse((object) => object.layers.set(CAR_LAYER));
-  }, [carRef]);
+    ref.current.traverse((object) => object.layers.set(CAR_LAYER));
+  }, [ref]);
 
   return (
-    <group ref={carRef} position={[position.x, ROAD_Y, position.z]} rotation-y={rotationY} scale={CAR_SCALE}>
+    <group ref={ref} position={[x, ROAD_Y, z]} rotation-y={rotationY} scale={CAR_SCALE}>
       <Shadow position-y={0.03} scale={[2.3, 4.5, 1]} color={COLORS.black} opacity={0.4} />
       <mesh geometry={parts.lower} position={[0, 0.46, 0]} material={MATERIALS.white} castShadow receiveShadow />
       <mesh geometry={parts.shoulder} position={[0, 0.74, -0.03]} material={MATERIALS.white} castShadow />

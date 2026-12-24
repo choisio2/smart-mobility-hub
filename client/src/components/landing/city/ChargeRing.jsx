@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { chargeVisibility } from "../storyTimeline.js";
 import { CHARGE_BAY } from "./cityLayout.js";
-import { COLORS } from "./materials.js";
+import { COLORS } from "../../three/materials.js";
 
 const RINGS = [0, 1 / 3, 2 / 3]; // 시작 시점을 어긋나게 해서 물결처럼 보인다
 const CYCLE_SECONDS = 3;

@@ -1,7 +1,7 @@
 /** 건물 하나: 몸통, 옥상 테두리, 창문. 옵션으로 차양·첨탑·초록 지붕을 붙인다. */
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { Object3D } from "three";
-import { GROUND_Y } from "./cityLayout.js";
+import { GROUND_Y } from "./constants.js";
 import { MATERIALS } from "./materials.js";
 
 // ── 창문 ──

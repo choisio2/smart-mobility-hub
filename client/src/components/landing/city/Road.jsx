@@ -1,6 +1,6 @@
 /** 메인 도로: 흰 보도 띠, 짙은 회색 아스팔트, 흰 점선 중앙선 */
 import { useMemo } from "react";
-import { MATERIALS } from "./materials.js";
+import { MATERIALS } from "../../three/materials.js";
 import { ROAD_WIDTH, createRibbon, roadLength } from "./roadPath.js";
 
 const DASH_LENGTH = 0.65;

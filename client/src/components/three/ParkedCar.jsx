@@ -1,5 +1,5 @@
 /** 주차된 보조 자동차. 메인 차보다 단순한 모양이고 도형은 모든 차가 나눠 쓴다. */
-import { GROUND_Y } from "./cityLayout.js";
+import { GROUND_Y } from "./constants.js";
 import { createTaperedBox } from "./carGeometry.js";
 import { MATERIALS } from "./materials.js";
 

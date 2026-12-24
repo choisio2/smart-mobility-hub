@@ -1,12 +1,11 @@
 /** 따릉이 대여소: 거치대 기둥과 일렬로 선 자전거 */
 import Bicycle from "./Bicycle.jsx";
-import { BIKE_STATION, GROUND_Y } from "./cityLayout.js";
+import { GROUND_Y } from "./constants.js";
 import { MATERIALS } from "./materials.js";
 
 const SPACING = 0.8;
 
-export default function BikeStation({ count }) {
-  const [x, z] = BIKE_STATION.position;
+export default function BikeStation({ position: [x, z], count }) {
   const width = count * SPACING;
   const offsets = Array.from({ length: count }, (_, i) => (i - (count - 1) / 2) * SPACING);
 

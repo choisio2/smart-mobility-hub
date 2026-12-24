@@ -5,7 +5,7 @@ import { OrthographicCamera } from "@react-three/drei";
 import { MathUtils, Vector3 } from "three";
 import CityScene from "./city/CityScene.jsx";
 import { getDrivePose } from "./city/drivePath.js";
-import { CAR_LAYER, WHEEL_ROLL_RADIUS } from "./city/MainCar.jsx";
+import { CAR_LAYER, WHEEL_ROLL_RADIUS } from "../three/MainCar.jsx";
 import { STORY_END, cardVisibility, restingPoint } from "./storyTimeline.js";
 
 // ── 카메라 ──

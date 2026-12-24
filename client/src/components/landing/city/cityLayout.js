@@ -1,7 +1,5 @@
 /** 도시 배치 데이터. 위치는 모두 [x, z]이고, 화면에서 +x는 오른쪽 아래, +z는 왼쪽 아래 방향이다. */
-
-// 물체가 놓이는 바닥 높이 (블록 윗면)
-export const GROUND_Y = 0.12;
+import { GROUND_Y } from "../../three/constants.js";
 
 // ── 바닥 ──
 // rect: [x시작, x끝, z시작, z끝]. 블록 사이의 빈 틈이 흰 보도로 보인다

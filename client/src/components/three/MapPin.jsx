@@ -1,7 +1,6 @@
-/** 건물 위에 떠 있는 검은색 지도 핀 */
+/** 건물 위에 떠 있는 검은색 지도 핀. position: [x, y, z] */
 import { useMemo } from "react";
 import { ExtrudeGeometry, Path, Shape } from "three";
-import { MAP_PIN } from "./cityLayout.js";
 import { MATERIALS } from "./materials.js";
 
 // 물방울 모양에 동그란 구멍을 뚫는다. 뾰족한 끝이 원점이다
@@ -26,11 +25,11 @@ function createPinGeometry() {
   return geometry;
 }
 
-export default function MapPin() {
+export default function MapPin({ position }) {
   const geometry = useMemo(() => createPinGeometry(), []);
 
   return (
-    <group position={MAP_PIN}>
+    <group position={position}>
       <mesh position-y={0.1} material={MATERIALS.black}>
         <cylinderGeometry args={[0.24, 0.24, 0.03, 28]} />
       </mesh>

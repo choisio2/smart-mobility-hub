@@ -1,5 +1,5 @@
 /** 로우폴리 나무: 갈색 짧은 기둥 + 연두색 원뿔 */
-import { GROUND_Y } from "./cityLayout.js";
+import { GROUND_Y } from "./constants.js";
 import { MATERIALS } from "./materials.js";
 
 export default function Tree({ position: [x, z], scale = 1 }) {

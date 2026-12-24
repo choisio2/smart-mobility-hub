@@ -1,5 +1,5 @@
 /** 작은 둥근 덤불 */
-import { GROUND_Y } from "./cityLayout.js";
+import { GROUND_Y } from "./constants.js";
 import { MATERIALS } from "./materials.js";
 
 export default function Bush({ position: [x, z], scale = 1 }) {
