@@ -23,7 +23,8 @@ docs/     설계서(design.md), API 응답 캡처, 화면 캡처
 ## 자주 쓰는 명령
 ```
 cd server && npm run dev     # 백엔드 개발 서버 (nodemon)
-cd server && node seed.js    # 시드 데이터 초기화
+cd server && node seed.js    # 시드 데이터 초기화 (예약·찜도 모두 지워짐)
+cd server && npm run add-partners  # 제휴 충전소만 추가 (기존 데이터 유지)
 cd client && npm run dev     # 프론트 개발 서버 (http://localhost:5173)
 cd client && npm run build   # 프론트 빌드
 ```
@@ -56,6 +57,8 @@ cd client && npm run build   # 프론트 빌드
   - Road / Dark Accent `#1E293B`: 3D 도로 표면, 다크 보조 요소
   - Secondary Text `#64748B`: 한글 서브타이틀, 보조 설명, 비활성 탭
   - Border / Building `#E2E8F0`: 카드 보더, 구분선, 3D 건물 블록
+- 상태 색상(정보 표시에만 사용): 이용 가능 `#4E8B57`, 주의 `#D9A23B`, 없음·오류 `#B5473F`, 확인 불가 `#94A3B8` → Tailwind `status-ok/warn/danger/off`
+- 공용 클래스(`index.css`): `btn-primary`, `btn-secondary`, `text-link`, `field`
 - 3D 색상: 잔디 `#E2F0DF`, 나무 `#8FBC8B`, 나무 그림자 `#6B9B68`, 물 `#DCEAF7`
 - 글꼴: 제목 Inter 700(자간 좁게), 본문 Pretendard 400
 - 3D 재질: 무광 (roughness 0.85, metalness 0.0)

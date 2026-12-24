@@ -5,6 +5,7 @@ import { getEvDetail } from "../../api/mobilityApi.js";
 import { countChargers, parkingLabel, speedTags, openHoursLabel } from "../../utils/evStatus.js";
 import { findNearbyBikes } from "../../utils/nearbyBike.js";
 import FavoriteButton from "../common/FavoriteButton.jsx";
+import { BoltIcon, CloseIcon } from "../common/Icons.jsx";
 import Toast from "../common/Toast.jsx";
 import ChargerList from "./ChargerList.jsx";
 import DetailLayout from "./DetailLayout.jsx";
@@ -38,8 +39,8 @@ function bikeLabel(bike) {
 
 function InfoCell({ label, value }) {
   return (
-    <div className="min-w-0 rounded-lg bg-gray-100 px-3 py-2">
-      <dt className="text-xs text-gray-500">{label}</dt>
+    <div className="min-w-0 rounded-xl border bg-surface px-3 py-2">
+      <dt className="text-xs text-secondary">{label}</dt>
       <dd className="break-words text-sm">{value}</dd>
     </div>
   );
@@ -95,21 +96,22 @@ export default function EvDetail({ station, source, updatedAt, onClose, collapse
     <>
       <div className="flex min-h-8 items-center gap-2 text-xs font-medium">
         {speedTags(chargers).map((tag) => (
-          <span key={tag} className="rounded-md bg-green-100 px-2 py-1 text-green-800">
-            {tag === "급속" ? "⚡ 급속" : tag}
+          <span key={tag} className="flex items-center gap-1 rounded-full border px-2.5 py-1 text-primary">
+            {tag === "급속" && <BoltIcon className="h-3.5 w-3.5" />}
+            {tag}
           </span>
         ))}
-        {station.isPartner && <span className="rounded-md bg-yellow-100 px-2 py-1 text-yellow-800">제휴</span>}
-        <button type="button" onClick={onClose} aria-label="닫기" className="-mr-2 ml-auto h-8 w-8 text-lg text-gray-500">
-          ✕
+        {station.isPartner && <span className="rounded-full bg-primary px-2.5 py-1 text-white">제휴</span>}
+        <button type="button" onClick={onClose} aria-label="닫기" className="-mr-2 ml-auto flex h-8 w-8 items-center justify-center text-secondary hover:text-primary">
+          <CloseIcon className="h-5 w-5" />
         </button>
       </div>
 
       <h2 className="mt-1 break-words text-[22px] font-bold leading-snug">{station.name}</h2>
       {station.address && (
-        <p className="mb-3 mt-1 text-xs text-gray-500">
+        <p className="mb-3 mt-1 text-xs text-secondary">
           {station.address}
-          <button type="button" onClick={handleCopy} aria-label="주소 복사" className="ml-1 px-1 text-blue-700">
+          <button type="button" onClick={handleCopy} aria-label="주소 복사" className="text-link ml-1 px-1">
             복사
           </button>
         </p>
@@ -138,12 +140,12 @@ export default function EvDetail({ station, source, updatedAt, onClose, collapse
       {station.isPartner ? (
         <Link
           to={`/reserve/${station.statId}`}
-          className="rounded-lg bg-green-700 py-3 text-center font-semibold text-white"
+          className="btn-primary py-3"
         >
           이 충전소 예약하기
         </Link>
       ) : (
-        <p className="py-1 text-center text-xs text-gray-500">제휴 충전소만 예약할 수 있습니다.</p>
+        <p className="py-1 text-center text-xs text-secondary">제휴 충전소만 예약할 수 있습니다.</p>
       )}
     </>
   );
@@ -152,16 +154,16 @@ export default function EvDetail({ station, source, updatedAt, onClose, collapse
     <>
       <DetailLayout summary={summary} footer={footer} collapsed={collapsed} onPeekHeight={onPeekHeight}>
         {failed && (
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-secondary">
             충전기 정보를 불러오지 못했습니다.
-            <button type="button" onClick={() => setRetryKey((key) => key + 1)} className="ml-1 text-blue-700">
+            <button type="button" onClick={() => setRetryKey((key) => key + 1)} className="text-link ml-1">
               다시 시도
             </button>
           </p>
         )}
-        {!failed && !detail && <p className="text-sm text-gray-500">충전기 정보를 불러오는 중...</p>}
+        {!failed && !detail && <p className="text-sm text-secondary">충전기 정보를 불러오는 중...</p>}
         {chargers?.length > 0 && <ChargerList chargers={chargers} />}
-        {chargers?.length === 0 && <p className="text-sm text-gray-500">충전기별 정보가 없습니다.</p>}
+        {chargers?.length === 0 && <p className="text-sm text-secondary">충전기별 정보가 없습니다.</p>}
 
         <dl className="grid grid-cols-2 gap-2">
           <InfoCell label="이용 시간" value={info ? openHoursLabel(info.useTime) : "-"} />

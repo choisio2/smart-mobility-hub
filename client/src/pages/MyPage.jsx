@@ -52,7 +52,7 @@ function ReservationsTab({ showToast }) {
   if (failed) {
     return (
       <EmptyState message="예약을 불러오지 못했습니다.">
-        <button type="button" onClick={load} className="text-green-700 underline">
+        <button type="button" onClick={load} className="text-link">
           다시 시도
         </button>
       </EmptyState>
@@ -65,7 +65,7 @@ function ReservationsTab({ showToast }) {
       <h2 className="mb-3 font-semibold">다가오는 예약</h2>
       {data.upcoming.length === 0 ? (
         <EmptyState message="다가오는 예약이 없습니다.">
-          <Link to="/map" className="text-green-700 underline">
+          <Link to="/map" className="text-link">
             지도에서 충전소 찾기
           </Link>
         </EmptyState>
@@ -133,7 +133,7 @@ function FavoritesTab({ type, showToast }) {
   if (status === "error") {
     return (
       <EmptyState message="찜 목록을 불러오지 못했습니다.">
-        <button type="button" onClick={fetchFavorites} className="text-green-700 underline">
+        <button type="button" onClick={fetchFavorites} className="text-link">
           다시 시도
         </button>
       </EmptyState>
@@ -145,7 +145,7 @@ function FavoritesTab({ type, showToast }) {
   if (items.length === 0) {
     return (
       <EmptyState message={type === "EV" ? "찜한 충전소가 없습니다." : "찜한 따릉이 대여소가 없습니다."}>
-        <Link to="/map" className="text-green-700 underline">
+        <Link to="/map" className="text-link">
           지도에서 찾아보기
         </Link>
       </EmptyState>
@@ -173,9 +173,9 @@ export default function MyPage() {
   const tab = MY_TABS.some((t) => t.value === requested) ? requested : "reservations";
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-6">
-      <h1 className="text-xl font-bold">{user?.nickname}님의 마이페이지</h1>
-      <p className="mb-4 text-sm text-gray-500">{user?.email}</p>
+    <div className="mx-auto max-w-2xl px-4 py-8">
+      <h1 className="text-2xl font-bold tracking-tight">{user?.nickname}님의 마이페이지</h1>
+      <p className="mb-4 text-sm text-secondary">{user?.email}</p>
 
       <MyTabs value={tab} onChange={(value) => setSearchParams({ tab: value }, { replace: true })} />
 

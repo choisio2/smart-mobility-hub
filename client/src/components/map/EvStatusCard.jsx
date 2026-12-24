@@ -4,16 +4,16 @@ import CellBar from "./CellBar.jsx";
 import UpdatedLabel from "./UpdatedLabel.jsx";
 
 const THEMES = {
-  relaxed: { text: "여유 있음", card: "bg-green-100", color: "text-green-800" },
-  almostFull: { text: "곧 만석", card: "bg-orange-100", color: "text-orange-800" },
-  full: { text: "만석", card: "bg-red-100", color: "text-red-800" },
-  unknown: { text: "상태 확인 불가", card: "bg-gray-100", color: "text-gray-600" },
+  relaxed: { text: "여유 있음", card: "bg-status-ok-soft", color: "text-status-ok-text" },
+  almostFull: { text: "곧 만석", card: "bg-status-warn-soft", color: "text-status-warn-text" },
+  full: { text: "만석", card: "bg-status-danger-soft", color: "text-status-danger-text" },
+  unknown: { text: "상태 확인 불가", card: "bg-status-off-soft", color: "text-status-off-text" },
 };
 
 function cellColor(index, { available, charging }) {
-  if (index < available) return "bg-green-600";
-  if (index < available + charging) return "bg-orange-400";
-  return "bg-gray-400";
+  if (index < available) return "bg-status-ok";
+  if (index < available + charging) return "bg-status-warn";
+  return "bg-status-off";
 }
 
 export default function EvStatusCard({ counts, source, updatedAt }) {
@@ -21,7 +21,7 @@ export default function EvStatusCard({ counts, source, updatedAt }) {
   const theme = THEMES[congestionOf(counts)];
 
   return (
-    <section className={`rounded-xl p-4 ${theme.card}`}>
+    <section className={`rounded-2xl p-4 ${theme.card}`}>
       <p className={`text-sm ${theme.color}`}>지금 충전 가능</p>
       <div className={`mb-1 flex items-end justify-between gap-2 ${theme.color}`}>
         <p className="whitespace-nowrap">

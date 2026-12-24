@@ -12,8 +12,8 @@ export default function DateTabs({ dates, value, onChange }) {
             type="button"
             onClick={() => onChange(date)}
             aria-pressed={active}
-            className={`shrink-0 w-16 rounded-lg border py-2 text-center ${
-              active ? "border-green-600 bg-green-600 text-white" : "border-gray-200 bg-white text-gray-700"
+            className={`shrink-0 w-16 rounded-xl border py-2 text-center ${
+              active ? "border-primary bg-primary text-white" : "bg-white text-primary hover:border-primary"
             }`}
           >
             <span className="block text-xs">{index === 0 ? "오늘" : weekdayOf(date)}</span>

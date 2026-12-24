@@ -1,4 +1,4 @@
-/** 시드 데이터 생성 스크립트. 실행할 때마다 기존 시드 데이터를 지우고 다시 넣는다(멱등). `node seed.js`로 실행 */
+/** 시드 데이터 생성 스크립트. 실행할 때마다 예약·찜·제휴 데이터를 모두 지우고 다시 넣는다(멱등). 제휴 충전소만 추가하려면 scripts/addPartners.mjs를 쓴다. `node seed.js`로 실행 */
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import { env } from "./src/config/env.js";
@@ -6,22 +6,12 @@ import User from "./src/models/User.js";
 import Favorite from "./src/models/Favorite.js";
 import Reservation from "./src/models/Reservation.js";
 import PartnerStation from "./src/models/PartnerStation.js";
+import { PARTNER_STATIONS } from "./src/data/partnerStations.js";
 import { todayKst, addDaysKst } from "./src/utils/time.js";
 
 const TESTER_EMAIL = "tester@demo.com";
 const OTHER_EMAIL = "other@demo.com";
 const DEMO_PASSWORD = "demo1234";
-
-// ── 제휴 충전소: 0단계에서 공공 API로 확인한 실제 서울 마포구 statId ──
-const PARTNER_STATIONS = [
-  { statId: "ME183004", name: "창천공영주차장", address: "서울특별시 마포구 노고산동 33-1, B3 28", lat: 37.55493, lng: 126.9389738, description: "창천공영주차장 지하 충전구역" },
-  { statId: "ME183009", name: "스탠포드호텔코리아", address: "서울특별시 마포구 상암동 월드컵북로 58길 15, 지하4층 18", lat: 37.5823581, lng: 126.886648, description: "스탠포드호텔코리아 지하주차장" },
-  { statId: "ME19A164", name: "마포중앙도서관", address: "서울특별시 마포구 성산로 128", lat: 37.5636424, lng: 126.9082864, description: "마포중앙도서관 지하 충전구역" },
-  { statId: "ME19A245", name: "상암1 공영주차장", address: "서울특별시 마포구 성암로 197", lat: 37.5770112, lng: 126.8973596, description: "상암1 공영주차장" },
-  { statId: "ME19A246", name: "Park M (주차복합빌딩)", address: "서울특별시 마포구 매봉산로 80", lat: 37.5783444, lng: 126.8941079, description: "Park M 주차복합빌딩 지하 2층" },
-  { statId: "ME19A265", name: "양화진 공영주차장", address: "서울특별시 마포구 토정로 2", lat: 37.5455024, lng: 126.9114135, description: "양화진 공영주차장" },
-  { statId: "ME19A601", name: "망원동 공영주차장1", address: "서울특별시 마포구 동교로1길 39", lat: 37.5550325, lng: 126.8977851, description: "망원동 공영주차장1" },
-];
 
 // ── 따릉이 대여소: 0단계 확인 응답 기준 (찜 시드용) ──
 const BIKE_STATIONS = [

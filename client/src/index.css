@@ -2,6 +2,36 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  body {
+    @apply bg-white text-primary;
+  }
+
+  a:focus-visible,
+  button:focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-primary;
+  }
+}
+
+/* 여러 화면이 함께 쓰는 버튼·링크·입력창 */
+@layer components {
+  .btn-primary {
+    @apply rounded-full bg-primary text-center font-semibold text-white transition-colors hover:bg-road disabled:bg-line disabled:text-secondary;
+  }
+
+  .btn-secondary {
+    @apply rounded-full border bg-white text-center text-primary transition-colors hover:border-primary disabled:opacity-50;
+  }
+
+  .text-link {
+    @apply font-medium text-primary underline underline-offset-4 hover:text-secondary;
+  }
+
+  .field {
+    @apply rounded-xl border bg-white px-4 py-3 placeholder:text-secondary focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary;
+  }
+}
+
 /* 히어로 3D 가장자리를 배경색으로 사라지게 하는 마스크 */
 .hero-fade {
   mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 85%, transparent);

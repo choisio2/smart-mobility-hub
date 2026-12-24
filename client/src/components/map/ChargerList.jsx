@@ -5,9 +5,9 @@ import { chargerStatus, chargerTypeLabel } from "../../utils/evStatus.js";
 const PREVIEW_COUNT = 4;
 
 const STATUS_COLORS = {
-  available: "text-green-700",
-  charging: "text-orange-700",
-  off: "text-gray-500",
+  available: "text-status-ok-text",
+  charging: "text-status-warn-text",
+  off: "text-secondary",
 };
 
 export default function ChargerList({ chargers }) {
@@ -18,13 +18,13 @@ export default function ChargerList({ chargers }) {
   return (
     <section>
       <h3 className="text-sm font-semibold">충전기 {chargers.length}대</h3>
-      <ul className="divide-y divide-gray-200">
+      <ul className="divide-y divide-line">
         {visible.map((charger) => {
           const status = chargerStatus(charger.stat);
           return (
             <li key={charger.chgerId} className="flex items-center justify-between gap-3 py-2 text-sm">
-              <span className="text-gray-500">
-                <span className="text-gray-900">{charger.chgerId}</span> · {chargerTypeLabel(charger.chgerType)}
+              <span className="text-secondary">
+                <span className="text-primary">{charger.chgerId}</span> · {chargerTypeLabel(charger.chgerType)}
                 {Number(charger.output) > 0 && ` ${charger.output}kW`}
               </span>
               <span className={`shrink-0 ${STATUS_COLORS[status.kind]}`}>● {status.label}</span>
@@ -37,7 +37,7 @@ export default function ChargerList({ chargers }) {
           type="button"
           onClick={() => setShowAll((prev) => !prev)}
           aria-expanded={showAll}
-          className="py-1 text-sm text-blue-700"
+          className="text-link py-1 text-sm"
         >
           {showAll ? "접기 ▴" : "전체 보기 ▾"}
         </button>

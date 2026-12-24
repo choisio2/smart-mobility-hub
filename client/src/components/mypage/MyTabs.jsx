@@ -15,7 +15,7 @@ export default function MyTabs({ value, onChange }) {
           onClick={() => onChange(tab.value)}
           aria-pressed={value === tab.value}
           className={`flex-1 py-3 text-sm border-b-2 ${
-            value === tab.value ? "border-green-600 font-semibold text-green-700" : "border-transparent text-gray-500"
+            value === tab.value ? "border-primary font-semibold text-primary" : "border-transparent text-secondary"
           }`}
         >
           {tab.label}

@@ -15,8 +15,8 @@ export default function Toast({ toast, onClose }) {
   return createPortal(
     <div
       role="status"
-      className={`fixed bottom-36 md:bottom-24 left-1/2 -translate-x-1/2 z-[70] w-max max-w-[90vw] flex items-center gap-4 rounded-lg px-4 py-3 text-sm text-white shadow-lg ${
-        toast.type === "error" ? "bg-red-600" : "bg-gray-900"
+      className={`fixed bottom-36 md:bottom-24 left-1/2 -translate-x-1/2 z-[70] w-max max-w-[90vw] flex items-center gap-4 rounded-xl px-4 py-3 text-sm text-white shadow-card ${
+        toast.type === "error" ? "bg-status-danger" : "bg-primary"
       }`}
     >
       <span>{toast.message}</span>

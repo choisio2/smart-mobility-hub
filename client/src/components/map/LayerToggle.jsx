@@ -1,9 +1,10 @@
 /** 지도 상단 레이어 토글: 전기차 / 따릉이 중 하나만 본다 (10.2) */
+import { BikeIcon, BoltIcon } from "../common/Icons.jsx";
 import { useMapStore } from "../../stores/useMapStore.js";
 
 const OPTIONS = [
-  { value: "EV", label: "⚡ 전기차" },
-  { value: "BIKE", label: "🚲 따릉이" },
+  { value: "EV", label: "전기차", Icon: BoltIcon },
+  { value: "BIKE", label: "따릉이", Icon: BikeIcon },
 ];
 
 export default function LayerToggle() {
@@ -18,17 +19,19 @@ export default function LayerToggle() {
   }
 
   return (
-    <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 flex gap-1 bg-white rounded-full shadow px-1 py-1">
-      {OPTIONS.map((opt) => (
+    <div className="absolute top-3 left-1/2 w-max -translate-x-1/2 z-10 flex gap-1 bg-white rounded-full border shadow-card px-1 py-1">
+      {OPTIONS.map(({ value, label, Icon }) => (
         <button
-          key={opt.value}
+          key={value}
           type="button"
-          onClick={() => handleChange(opt.value)}
-          className={`px-3 py-1.5 rounded-full text-sm whitespace-nowrap ${
-            layer === opt.value ? "bg-green-600 text-white" : "text-gray-600"
+          onClick={() => handleChange(value)}
+          aria-pressed={layer === value}
+          className={`flex items-center gap-2 rounded-full px-6 py-3 text-base font-semibold whitespace-nowrap ${
+            layer === value ? "bg-primary text-white" : "text-secondary hover:text-primary"
           }`}
         >
-          {opt.label}
+          <Icon className="h-5 w-5" />
+          {label}
         </button>
       ))}
     </div>

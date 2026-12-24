@@ -97,7 +97,7 @@ export default function DetailSheet({ selected, onClose }) {
 
   return (
     <motion.div
-      className={`fixed inset-x-0 bottom-14 z-20 flex flex-col overflow-hidden rounded-t-2xl bg-white shadow-lg ${
+      className={`fixed inset-x-0 bottom-14 z-20 flex flex-col overflow-hidden rounded-t-2xl border-t bg-white shadow-card ${
         collapsed ? "touch-none" : ""
       }`}
       style={{ height }}
@@ -120,7 +120,7 @@ export default function DetailSheet({ selected, onClose }) {
         className="flex w-full shrink-0 touch-none items-center justify-center"
         style={{ height: HANDLE_HEIGHT }}
       >
-        <span className="h-1.5 w-10 rounded-full bg-gray-300" />
+        <span className="h-1 w-10 rounded-full bg-status-off" />
       </button>
       <div className="min-h-0 flex-1">
         <Detail

@@ -19,5 +19,5 @@ export default function UpdatedLabel({ source, updatedAt }) {
     return () => clearInterval(timer);
   }, []);
 
-  return <span className="whitespace-nowrap text-[11px] text-gray-500">{updatedText(source, updatedAt)}</span>;
+  return <span className="whitespace-nowrap text-[11px] text-status-off-text">{updatedText(source, updatedAt)}</span>;
 }

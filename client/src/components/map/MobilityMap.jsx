@@ -1,12 +1,15 @@
 /** 지도 본체: 카카오맵 + 레이어별 마커 + bounds 재조회 + 다시 찾기 버튼 (10.2, 10.3) */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Map, useKakaoLoader } from "react-kakao-maps-sdk";
 import { useMapStore } from "../../stores/useMapStore.js";
 import { useDebounce } from "../../hooks/useDebounce.js";
 import { listEv, listBikes } from "../../api/mobilityApi.js";
+import { filterByBounds } from "../../utils/gridCluster.js";
+import { RefreshIcon } from "../common/Icons.jsx";
 import SourceBadge from "../common/SourceBadge.jsx";
 import Toast from "../common/Toast.jsx";
+import PartnerFilter from "./PartnerFilter.jsx";
 import StationLayer from "./StationLayer.jsx";
 
 const SEOUL_CITY_HALL = { lat: 37.5665, lng: 126.978 };
@@ -31,6 +34,8 @@ export default function MobilityMap() {
   const setBounds = useMapStore((s) => s.setBounds);
   const setLayer = useMapStore((s) => s.setLayer);
   const clear = useMapStore((s) => s.clear);
+  const partnerOnly = useMapStore((s) => s.partnerOnly);
+  const setPartnerOnly = useMapStore((s) => s.setPartnerOnly);
 
   // 찜 목록에서 넘어온 대상. 목록 응답에서 찾아 패널을 열고 나면 pendingRef를 비운다.
   const [searchParams] = useSearchParams();
@@ -68,7 +73,16 @@ export default function MobilityMap() {
     if (!target) return;
     clear(); // 이전에 보던 패널이 남아 있지 않게 한다
     setLayer(target.type);
-  }, [target, clear, setLayer]);
+    setPartnerOnly(false); // 찜한 곳이 비제휴여도 마커가 보이게 한다
+  }, [target, clear, setLayer, setPartnerOnly]);
+
+  // 제휴만 볼 때는 이미 받은 목록에서 걸러내므로 다시 조회하지 않는다
+  const shownEvStations = useMemo(
+    () => (partnerOnly ? evStations.filter((s) => s.isPartner) : evStations),
+    [evStations, partnerOnly],
+  );
+  const noPartner =
+    layer === "EV" && partnerOnly && !isEmpty && filterByBounds(shownEvStations, view?.bounds).length === 0;
 
   // 목록에서 찾아야 사용 가능 대수·출처까지 마커를 눌렀을 때와 똑같이 보여줄 수 있다
   const openPending = useCallback(
@@ -124,10 +138,10 @@ export default function MobilityMap() {
   }, [view, layer, refreshKey, setBounds, openPending]);
 
   if (loading) {
-    return <div className="flex items-center justify-center h-full text-gray-400">지도를 불러오는 중...</div>;
+    return <div className="flex items-center justify-center h-full text-secondary">지도를 불러오는 중...</div>;
   }
   if (error) {
-    return <div className="flex items-center justify-center h-full text-red-500">지도를 불러오지 못했습니다.</div>;
+    return <div className="flex items-center justify-center h-full text-status-danger">지도를 불러오지 못했습니다.</div>;
   }
 
   return (
@@ -142,7 +156,7 @@ export default function MobilityMap() {
         {layer === "EV" && (
           <StationLayer
             type="EV"
-            stations={evStations}
+            stations={shownEvStations}
             view={view}
             onSelect={(station) => select({ type: "EV", id: station.statId, station, ...evMeta })}
           />
@@ -157,17 +171,26 @@ export default function MobilityMap() {
         )}
       </Map>
 
-      <div className="absolute top-16 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setRefreshKey((key) => key + 1)}
-          disabled={searching}
-          className="whitespace-nowrap rounded-full bg-white px-4 py-2 text-sm font-medium text-green-700 shadow disabled:text-gray-400"
-        >
-          {searching ? "찾는 중..." : "↻ 현재 위치에서 다시 찾기"}
-        </button>
+      <div className="absolute top-20 left-1/2 w-max max-w-full -translate-x-1/2 z-10 flex flex-col items-center gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
+          {layer === "EV" && <PartnerFilter />}
+          <button
+            type="button"
+            onClick={() => setRefreshKey((key) => key + 1)}
+            disabled={searching}
+            className="flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-white px-4 py-2 text-sm font-medium text-primary shadow-card disabled:text-secondary"
+          >
+            <RefreshIcon />
+            {searching ? "찾는 중..." : "현재 위치에서 다시 찾기"}
+          </button>
+        </div>
+        {noPartner && !searching && (
+          <p className="whitespace-nowrap rounded-full bg-primary/90 px-3 py-1.5 text-xs text-white">
+            이 지역에는 제휴 충전소가 없습니다. 지도를 축소해 보세요.
+          </p>
+        )}
         {isEmpty && !searching && (
-          <p className="whitespace-nowrap rounded bg-gray-900/80 px-3 py-1.5 text-xs text-white">
+          <p className="whitespace-nowrap rounded-full bg-primary/90 px-3 py-1.5 text-xs text-white">
             이 지역에는 표시할 장소가 없습니다. (서울만 지원)
           </p>
         )}

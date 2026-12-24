@@ -103,9 +103,9 @@
 
 1. 사용자가 메인 페이지에 들어와 3D 히어로와 서비스 소개를 본다.
 2. `[지도 바로 보기]`를 눌러 지도 화면으로 이동한다.
-3. 상단 토글에서 `[⚡ 전기차]`를 선택하고 근처 충전소 마커를 누른다.
+3. 상단 토글에서 `[전기차]`를 선택하고 근처 충전소 마커를 누른다.
 4. 상세 패널에서 충전 가능 대수를 확인하고 `[♡ 찜하기]`를 누른다.
-5. 제휴 충전소라면 `[⚡ 예약하기]`를 눌러 내일 14:00 슬롯을 예약한다.
+5. 제휴 충전소라면 `[예약하기]`를 눌러 내일 14:00 슬롯을 예약한다.
 6. `[🚲 따릉이]`로 바꿔 목적지 근처 대여소의 잔여 자전거 수를 본다.
 7. 마이페이지에서 예약을 15:00으로 바꾸거나 취소한다.
 8. 찜한 충전소를 누르면 지도에서 해당 위치의 패널이 바로 열린다.
@@ -329,14 +329,14 @@ const [loading, error] = useKakaoLoader({
 
 **충전기 상태 코드(`stat`)**
 
-코드표는 공식 활용가이드 v1.25 기준이다. 상태 막대 색은 사용 가능(초록), 충전 중(주황), 나머지(회색) 세 가지로 묶는다.
+코드표는 공식 활용가이드 v1.25 기준이다. 상태 막대 색은 사용 가능(초록), 충전 중(노랑), 나머지(회색) 세 가지로 묶는다.
 
 | 코드 | 의미 | 화면 표시 |
 | --- | --- | --- |
 | 0 | 알 수 없음 | 회색 "확인 불가" |
 | 1 | 통신 이상 | 회색 "통신 이상" |
 | 2 | 충전 대기 | 초록 "사용 가능" |
-| 3 | 충전 중 | 주황 "충전 중" |
+| 3 | 충전 중 | 노랑 "충전 중" |
 | 4 | 운영 중지 | 회색 "운영 중지" |
 | 5 | 점검 중 | 회색 "점검 중" |
 | 6 | 예약 중 | 회색 "예약 중" |
@@ -750,6 +750,8 @@ export const auth = (req, res, next) => {
 ### 10.2 화면 구성
 
 **공통 레이아웃**
+- 색은 두 종류로 나눈다. UI 색(버튼·탭·링크·선택)은 검정·회색, 상태 색(이용 가능 초록 / 주의 노랑 / 없음·오류 빨강 / 확인 불가 회색)은 채도를 낮춰 정보 표시에만 쓴다. 값은 `client/tailwind.config.js`에 있다
+- 이모지 대신 선 아이콘(`common/Icons.jsx`)을 쓴다
 - 상단 고정 내비게이션: 로고 | `[지도]` `[마이페이지]` | 로그인/로그아웃
 - 모바일(`md` 미만): 상단은 로고와 로그인만, 하단 탭바에 `[홈] [지도] [마이]`
 
@@ -757,7 +759,7 @@ export const auth = (req, res, next) => {
 ```
 PC (md 이상)                              모바일 (md 미만)
 ┌────────┬──────────────────────┐        ┌──────────────────┐
-│ 상세    │ [⚡전기차][🚲따릉이]      │        │[⚡][🚲]           │
+│ 상세    │ [전기차][따릉이]          │        │[전기차][따릉이]    │
 │ 패널    │                      │        │                  │
 │ w-96   │       카카오맵         │        │     카카오맵       │
 │        │                      │        │                  │
@@ -768,8 +770,9 @@ PC (md 이상)                              모바일 (md 미만)
 
 - 지도 이동이 끝날 때(`onIdle`) 현재 bounds로 목록 API 재호출 (디바운스 300ms)
 - `[현재 위치에서 다시 찾기]` 버튼: 지도를 움직이지 않아도 현재 화면 범위로 다시 조회한다. 결과가 없으면 "서울만 지원" 안내를 보여준다
-- 지도 레벨 6 이상(멀리서 볼 때)은 격자로 묶어 카카오맵 기본 클러스터 모양(원)으로 개수만 표시하고, 누르면 확대한다. 마커를 전부 만드는 `MarkerClusterer`는 서울 전체에서 화면이 7~13초 멈춰 직접 묶는 방식(`utils/gridCluster.js`)으로 바꿨다
+- 지도 레벨 6 이상(멀리서 볼 때)은 격자로 묶어 검은 원으로 개수만 표시하고, 누르면 확대한다. 마커를 전부 만드는 `MarkerClusterer`는 서울 전체에서 화면이 7~13초 멈춰 직접 묶는 방식(`utils/gridCluster.js`)으로 바꿨다
 - 마커 색: 사용 가능 있음(초록) / 충전 중이라 자리 없음(노랑) / 통신 이상·점검·중지로 이용 불가(회색), 제휴 충전소는 별 표시
+- `[예약 가능 제휴만]` 버튼: 전기차 레이어에서 제휴 충전소만 보여준다. 받은 목록에서 걸러내므로 API를 다시 부르지 않는다
 - 따릉이 마커 색: 잔여 0대(회색) / 1~3대(노랑) / 4대 이상(초록)
 - 데이터 출처 배지: "실시간" / "3분 전 데이터" / "예시 데이터"
 - 전기차 상세 패널 (위에서부터)
@@ -778,7 +781,7 @@ PC (md 이상)                              모바일 (md 미만)
   3. 충전기 목록: 번호, 타입, kW, 상태. 4대가 넘으면 접고 `[전체 보기]`
   4. 2×2 정보 칸: 이용 시간, 주차료, 운영 기관, 근처 따릉이(1km 안 가장 가까운 대여소, `/mobility/bikes`로 계산)
   5. 하단 고정: `[찜하기]` 아래 `[이 충전소 예약하기]`. 비제휴는 안내 문구
-- 혼잡도: 사용 가능 30% 이상 "여유 있음"(초록) / 30% 미만 "곧 만석"(주황) / 0대이고 충전 중 있음 "만석"(빨강) / 0대이고 충전 중도 없음 "상태 확인 불가"(회색)
+- 혼잡도: 사용 가능 30% 이상 "여유 있음"(초록) / 30% 미만 "곧 만석"(노랑) / 0대이고 충전 중 있음 "만석"(빨강) / 0대이고 충전 중도 없음 "상태 확인 불가"(회색)
 - 따릉이 상세 패널 (위에서부터)
   1. 태그(따릉이 대여소, 대여소 번호), 닫기, 대여소명(22px)
   2. 상태 카드 하나: 대여 가능 수(44px), 거치대 1개당 1칸 막대, 거치대 사용 문구, 갱신 시각. 빈 거치대가 없어도 반납할 수 있어 반납 가능 수는 표시하지 않는다. 카드 색은 0(빨강) / 1~3(노랑) / 4 이상(초록)
@@ -790,17 +793,17 @@ PC (md 이상)                              모바일 (md 미만)
 - 상단: 충전소명, 주소, "제휴 충전소" 배지
 - 날짜 탭 8개 (오늘 ~ 7일 뒤, 가로 스크롤)
 - 슬롯 그리드: PC 4열, 모바일 3열
-- 슬롯 상태별 스타일: 가능(흰 배경) / 선택됨(초록) / 마감(회색, 비활성) / 내 예약(테두리 강조) / 지남(흐리게)
+- 슬롯 상태별 스타일: 가능(흰 배경) / 선택됨(검정) / 마감(회색, 비활성) / 내 예약(테두리 강조) / 지남(흐리게)
 - 하단 고정 `[예약하기]` 버튼 → 확인 모달 → 성공 토스트 → 마이페이지 이동 버튼
 - 409를 받으면 "방금 다른 사용자가 예약했습니다" 안내 후 슬롯 목록 새로고침
 
 **마이페이지**
 - 탭 1 내 예약: 다가오는 예약 / 지난 예약 구분. 카드에 `[시간 변경]` `[취소]`
   - 시간 변경은 예약 화면 컴포넌트를 재사용 (변경 모드)
-- 탭 2, 3 찜: 카드 클릭 → `/map?type=EV&id=...&lat=...&lng=...`, `♥` 버튼으로 해제
+- 탭 2, 3 찜: 카드 클릭 → `/map?type=EV&id=...&lat=...&lng=...`, 하트 버튼으로 해제
 
 **랜딩 화면**
-- 1섹션(헤더 제외 화면 높이): 밝은 배경(`#F8FAFC`), 왼쪽 40% 타이틀·부제·`[Explore Map →]`, 오른쪽 3D 도시 `<Hero3D />`. 768px 이하는 위아래로 쌓는다
+- 1섹션(헤더 제외 화면 높이): 밝은 배경(`#F8FAFC`), 왼쪽 40% 타이틀·부제·`[Explore Map →]`, 아래쪽 스크롤 안내(첫 화면에만), 오른쪽 3D 도시 `<Hero3D />`. 768px 이하는 위아래로 쌓는다
 - 3D 캔버스는 화면에 고정(`position: sticky`)하고 그 위로 글이 지나간다. 스크롤에 맞춰 메인 차가 달린다
 - 2섹션 지금 서울은: 차 옆 카드에 `/mobility/summary` 결과 표시
 - 3~5섹션: 통합 지도(대여소 옆) / 충전기 예약(충전 칸에 정지, 빛 링) / 찜·마이페이지(핀 쪽으로 이동)
@@ -812,16 +815,16 @@ PC (md 이상)                              모바일 (md 미만)
 src/
 ├─ components/
 │  ├─ layout/        Navbar, BottomTabBar, ProtectedRoute
-│  ├─ map/           MobilityMap, StationLayer, LayerToggle, EvMarker, BikeMarker, ClusterMarker,
+│  ├─ map/           MobilityMap, StationLayer, LayerToggle, PartnerFilter, EvMarker, BikeMarker, ClusterMarker,
 │  │                 DetailPanel (PC), BottomSheet (모바일), DetailSheet (2단 시트), DetailLayout,
 │  │                 EvDetail, EvStatusCard, ChargerList, BikeDetail, CellBar, UpdatedLabel
 │  ├─ reserve/       DateTabs, SlotGrid, ReserveConfirmModal
 │  ├─ mypage/        ReservationCard, FavoriteCard, MyTabs
-│  ├─ landing/       ScrollStory, HeroSection, StorySection, FinalSection, SummaryCard, Hero3D, Hero3DBoundary,
+│  ├─ landing/       ScrollStory, HeroSection, ScrollHint, StorySection, FinalSection, SummaryCard, Hero3D, Hero3DBoundary,
 │  │                 storyTimeline(섹션 길이)
 │  │  └─ city/       CityScene, StudioLights, Ground, Road, Building, Tree, Bush, MainCar, ParkedCar,
 │  │                 Bicycle, Bar, BikeStation, EvCharger, ChargeRing, MapPin + 데이터(cityLayout, roadPath, drivePath, materials, carGeometry)
-│  └─ common/        Button, Badge, Toast, Spinner, EmptyState, SourceBadge, FavoriteButton
+│  └─ common/        Button, Badge, Toast, Spinner, EmptyState, SourceBadge, FavoriteButton, Icons
 ```
 
 - `DetailPanel`과 `BottomSheet`는 같은 내용 컴포넌트(`EvDetail`, `BikeDetail`)를 감싸는 껍데기만 다르게 만든다. 화면 폭은 `useMediaQuery` 훅으로 판단.
@@ -877,9 +880,10 @@ smart-mobility/
 │  │  ├─ services/               # evService.js, bikeService.js (공공 API 호출·정규화·캐시)
 │  │  ├─ middlewares/            # auth.js, errorHandler.js, validate.js
 │  │  ├─ utils/                  # time.js (KST), slots.js
+│  │  ├─ data/                   # partnerStations.js (제휴 충전소 목록)
 │  │  ├─ mocks/                  # mockEvStations.json, mockBikes.json
 │  │  └─ app.js
-│  ├─ scripts/                   # checkApis.mjs 등 개발용 1회성 스크립트 (배포 대상 아님)
+│  ├─ scripts/                   # checkApis.mjs, addPartners.mjs 등 개발용 1회성 스크립트 (배포 대상 아님)
 │  ├─ seed.js
 │  ├─ .env                       # MONGODB_URI, JWT_SECRET, DATA_GO_KR_KEY, SEOUL_API_KEY, CLIENT_ORIGIN
 │  └─ package.json
@@ -898,7 +902,7 @@ smart-mobility/
 | 데이터 | 내용 | 목적 |
 | --- | --- | --- |
 | 유저 | `tester@demo.com` / `other@demo.com` (비밀번호 동일, 예: `demo1234`) | 채점용 계정, 마감 슬롯을 만들 타인 계정 |
-| 제휴 충전소 | 서울 실제 `statId` 5~10곳 (서강대 주변 마포구 위주 추천) | 예약 가능 충전소 |
+| 제휴 충전소 | 서울 25개 구의 실제 `statId` 54곳 (공영주차장·공공시설 위주, `server/src/data/partnerStations.js`). 기존 예약·찜을 지우지 않고 추가할 때는 `npm run add-partners` | 예약 가능 충전소 |
 | tester 찜 | 충전소 2~3곳, 따릉이 대여소 2~3곳 | 마이페이지가 처음부터 비어 있지 않게 |
 | tester 예약 | 오늘·내일 2~3건 | 조회·변경·취소 시연 |
 | other 예약 | 대표 제휴 충전소의 오늘·내일 14:00, 15:00 등 | 마감 슬롯 표시, 중복 예약 방지 시연 |

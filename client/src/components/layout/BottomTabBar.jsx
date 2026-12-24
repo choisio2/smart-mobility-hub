@@ -16,7 +16,7 @@ export default function BottomTabBar() {
           to={tab.to}
           end={tab.to === "/"}
           className={({ isActive }) =>
-            `flex-1 flex items-center justify-center text-sm ${isActive ? "text-green-700 font-semibold" : "text-gray-500"}`
+            `flex-1 flex items-center justify-center text-sm ${isActive ? "text-primary font-semibold" : "text-secondary"}`
           }
         >
           {tab.label}

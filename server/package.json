@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "nodemon src/app.js",
     "start": "node src/app.js",
+    "add-partners": "node scripts/addPartners.mjs",
     "check-apis": "node scripts/checkApis.mjs"
   },
   "dependencies": {

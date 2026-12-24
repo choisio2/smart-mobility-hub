@@ -13,7 +13,7 @@ export default function DetailPanel() {
   const Detail = type === "EV" ? EvDetail : BikeDetail;
 
   return (
-    <div className="absolute top-0 left-0 bottom-0 w-96 bg-white shadow-lg z-20">
+    <div className="absolute top-0 left-0 bottom-0 w-96 border-r bg-white shadow-card z-20">
       <Detail key={id} station={station} source={source} updatedAt={updatedAt} onClose={clear} />
     </div>
   );

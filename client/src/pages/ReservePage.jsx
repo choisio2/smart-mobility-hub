@@ -136,7 +136,7 @@ export default function ReservePage() {
   if (pageError) {
     return (
       <EmptyState message={pageError}>
-        <Link to={changeId ? "/mypage" : "/map"} className="text-green-700 underline">
+        <Link to={changeId ? "/mypage" : "/map"} className="text-link">
           {changeId ? "마이페이지로 돌아가기" : "지도로 돌아가기"}
         </Link>
       </EmptyState>
@@ -147,14 +147,14 @@ export default function ReservePage() {
   const actionLabel = reservation ? "시간 변경하기" : "예약하기";
 
   return (
-    <div className="mx-auto max-w-2xl px-4 pt-6 pb-28">
+    <div className="mx-auto max-w-2xl px-4 pt-8 pb-28">
       <div className="flex items-center gap-2 flex-wrap">
-        <h1 className="text-xl font-bold">{station.name}</h1>
-        <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full">제휴 충전소</span>
+        <h1 className="text-2xl font-bold tracking-tight">{station.name}</h1>
+        <span className="text-xs bg-primary text-white px-2.5 py-1 rounded-full">제휴 충전소</span>
       </div>
-      {station.address && <p className="mt-1 text-sm text-gray-500">{station.address}</p>}
+      {station.address && <p className="mt-1 text-sm text-secondary">{station.address}</p>}
       {reservation && (
-        <p className="mt-3 rounded bg-green-50 px-3 py-2 text-sm text-green-800">
+        <p className="mt-3 rounded-xl border bg-surface px-4 py-3 text-sm text-primary">
           현재 예약: {formatDate(reservation.date)} {reservation.timeSlot}
         </p>
       )}
@@ -166,7 +166,7 @@ export default function ReservePage() {
       <h2 className="mt-4 mb-3 font-semibold">{formatDate(date)}</h2>
       {slotError ? (
         <EmptyState message={slotError}>
-          <button type="button" onClick={refreshSlots} className="text-green-700 underline">
+          <button type="button" onClick={refreshSlots} className="text-link">
             다시 시도
           </button>
         </EmptyState>
@@ -181,7 +181,7 @@ export default function ReservePage() {
           type="button"
           disabled={!selected}
           onClick={() => setConfirming(true)}
-          className="mx-auto block w-full max-w-2xl rounded-lg bg-green-600 py-3 font-semibold text-white disabled:bg-gray-300"
+          className="mx-auto btn-primary block w-full max-w-2xl py-3"
         >
           {selected ? `${selected} ${actionLabel}` : "시간을 선택해 주세요"}
         </button>

@@ -1,9 +1,10 @@
-/** 01 히어로 글: 큰 제목, 부제, 지도 버튼 */
+/** 01 히어로 글: 큰 제목, 부제, 지도 버튼, 스크롤 안내 */
 import { Link } from "react-router-dom";
+import ScrollHint from "./ScrollHint.jsx";
 
-export default function HeroSection() {
+export default function HeroSection(hintProps) {
   return (
-    <section className="flex h-[--stage] flex-col min-[769px]:justify-center">
+    <section className="relative flex h-[--stage] flex-col min-[769px]:justify-center">
       <div className="px-6 pt-12 min-[769px]:w-2/5 min-[769px]:pl-[5vw] min-[769px]:pr-0 min-[769px]:pt-0">
         <h1 className="font-heading text-[clamp(3rem,16vw,6rem)] font-bold leading-[1.02] tracking-[-0.04em] text-primary min-[769px]:text-[min(7.8vw,19vh)]">
           SMART
@@ -21,6 +22,7 @@ export default function HeroSection() {
           <span aria-hidden="true">→</span>
         </Link>
       </div>
+      <ScrollHint {...hintProps} />
     </section>
   );
 }

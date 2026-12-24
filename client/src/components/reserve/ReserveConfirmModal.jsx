@@ -24,11 +24,11 @@ export default function ReserveConfirmModal({
   }, [busy, onClose]);
 
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-      <div role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-primary/40 p-4">
+      <div role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-card">
         <h2 className="text-lg font-bold">{title}</h2>
         <p className="mt-3 font-medium">{stationName}</p>
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-secondary">
           {formatDate(date)} {timeSlot}
         </p>
         <div className="mt-5 flex gap-2">
@@ -37,7 +37,7 @@ export default function ReserveConfirmModal({
             onClick={onClose}
             disabled={busy}
             autoFocus
-            className="flex-1 rounded border py-2 disabled:opacity-50"
+            className="btn-secondary flex-1 py-2.5"
           >
             닫기
           </button>
@@ -45,7 +45,7 @@ export default function ReserveConfirmModal({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className={`flex-1 rounded py-2 text-white disabled:opacity-50 ${danger ? "bg-red-600" : "bg-green-600"}`}
+            className={`btn-primary flex-1 py-2.5 ${danger ? "bg-status-danger hover:bg-status-danger-text" : ""}`}
           >
             {busy ? "처리 중..." : confirmLabel}
           </button>

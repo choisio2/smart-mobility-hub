@@ -6,7 +6,7 @@ export default function ReservationCard({ reservation, onCancel }) {
   const { _id, statId, stationName, address, date, timeSlot, status } = reservation;
 
   return (
-    <li className={`rounded-lg border p-4 ${onCancel ? "bg-white" : "bg-gray-50 text-gray-500"}`}>
+    <li className={`rounded-2xl border p-5 ${onCancel ? "bg-white" : "bg-surface text-secondary"}`}>
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-semibold">{stationName}</h3>
         {!onCancel && (
@@ -16,20 +16,20 @@ export default function ReservationCard({ reservation, onCancel }) {
       <p className="mt-1">
         {formatDate(date)} {timeSlot}
       </p>
-      {address && <p className="mt-1 text-sm text-gray-500">{address}</p>}
+      {address && <p className="mt-1 text-sm text-secondary">{address}</p>}
 
       {onCancel && (
         <div className="mt-3 flex gap-2 text-sm">
           <Link
             to={`/reserve/${statId}?change=${_id}`}
-            className="flex-1 rounded border border-green-600 py-2 text-center text-green-700"
+            className="btn-secondary flex-1 py-2.5"
           >
             시간 변경
           </Link>
           <button
             type="button"
             onClick={() => onCancel(reservation)}
-            className="flex-1 rounded border border-red-300 py-2 text-red-600"
+            className="btn-secondary flex-1 py-2.5 text-status-danger"
           >
             취소
           </button>

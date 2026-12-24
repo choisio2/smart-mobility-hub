@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../stores/useAuthStore.js";
 import { favoriteKey, useFavoriteStore } from "../../stores/useFavoriteStore.js";
 import { mapLink } from "../../utils/mapLink.js";
+import { HeartIcon } from "./Icons.jsx";
 import Toast from "./Toast.jsx";
 
 export default function FavoriteButton({ target }) {
@@ -48,11 +49,12 @@ export default function FavoriteButton({ target }) {
         onClick={handleClick}
         disabled={busy || (Boolean(user) && status === "loading")}
         aria-pressed={isFavorite}
-        className={`rounded border py-2 text-sm disabled:opacity-50 ${
-          isFavorite ? "border-red-300 bg-red-50 text-red-600" : "border-gray-300 text-gray-700"
+        className={`btn-secondary flex items-center justify-center gap-1.5 py-2.5 text-sm ${
+          isFavorite ? "border-primary font-semibold" : ""
         }`}
       >
-        {isFavorite ? "♥ 찜 해제" : "♡ 찜하기"}
+        <HeartIcon filled={isFavorite} />
+        {isFavorite ? "찜 해제" : "찜하기"}
       </button>
       <Toast toast={toast} onClose={closeToast} />
     </>
