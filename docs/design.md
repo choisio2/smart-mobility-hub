@@ -743,6 +743,7 @@ export const auth = (req, res, next) => {
 | `/map` | MapPage | X | 통합 지도. `?type=EV&id=...&lat=...&lng=...` 지원 |
 | `/reserve/:statId` | ReservePage | O | 날짜 탭 + 슬롯 그리드 (모바일은 페이지, PC는 모달로도 가능) |
 | `/eco-city` | EcoCityPage | O | 나의 3D 에코 도시, 이동 기록 (21장) |
+| `/eco-city/levels` | EcoLevelsPage | O | 레벨별 도시 미리보기, 필요 포인트, 적립 기준 (21장) |
 | `/mypage` | MyPage | O | 탭: 내 예약 / 찜한 충전소 / 찜한 따릉이 |
 | `/login` | LoginPage | X | 로그인 + 테스트 계정 버튼 + 회원가입 전환 |
 | `*` | NotFoundPage | X | |
@@ -829,8 +830,8 @@ src/
 │  ├─ three/         랜딩·에코 도시 공용 3D 요소: Building, Tree, Bush, MainCar, ParkedCar, Bicycle, Bar,
 │  │                 BikeStation, Charger, MapPin, Slab, RoadSurface, StudioLights, ThreeBoundary, materials,
 │  │                 carGeometry, roadGeometry, constants
-│  ├─ ecocity/       EcoCity(틀·드래그·저장·밤 모드), EcoCity3D(캔버스), CityItems(요소·레벨업), citySlots(배치),
-│  │                 EcoLevelCard, EcoMonthCard, EcoActivityItem, EcoActivityModal
+│  ├─ ecocity/       EcoCity(틀·드래그·저장·밤 모드), EcoCity3D(캔버스), CityItems(요소·레벨업), Landmarks(가로등·관람차·열기구), citySlots(배치),
+│  │                 EcoLevelCard, EcoMonthCard, EcoActivityItem, EcoActivityModal, EcoLevelList, EcoPointRules
 │  └─ common/        Button, Badge, Toast, Spinner, EmptyState, SourceBadge, FavoriteButton, Icons
 ```
 
@@ -869,7 +870,7 @@ smart-mobility/
 │  │  ├─ api/                    # axios 인스턴스, authApi, mobilityApi, favoriteApi, reservationApi
 │  │  ├─ components/             # 10.3 참고
 │  │  ├─ hooks/                  # useMediaQuery, useDebounce
-│  │  ├─ pages/                  # LandingPage, MapPage, ReservePage, EcoCityPage, MyPage, LoginPage, NotFoundPage
+│  │  ├─ pages/                  # LandingPage, MapPage, ReservePage, EcoCityPage, EcoLevelsPage, MyPage, LoginPage, NotFoundPage
 │  │  ├─ stores/                 # useAuthStore, useMapStore, useFavoriteStore
 │  │  ├─ utils/                  # 상태코드 변환, 날짜 포맷
 │  │  ├─ App.jsx
@@ -1292,7 +1293,7 @@ app.use(cors({
 | 7 | 2,200 | 낮은 건물 3채 |
 | 8 | 3,000 | 고층 빌딩 + 나무 추가 |
 | 9 | 4,000 | 도로 확장 + 자동차가 도로를 순환 주행 |
-| 10 | 5,500 | 도시 완성: 밤 조명 모드(창문 불빛) 해금 |
+| 10 | 5,500 | 도시 완성: 연못 위에서 돌아가는 대관람차, 하늘에 뜬 열기구 2개 |
 
 **레벨 이름:** 1 빈 부지, 2 새싹 마을, 3 잔디 마을, 4 초록 동네, 5 충전 동네, 6 호수 동네, 7 작은 도시, 8 활기찬 도시, 9 달리는 도시, 10 에코 시티
 
@@ -1330,6 +1331,8 @@ app.use(cors({
 
 **기록 모달:** 종류 선택(따릉이/도보/전기차 충전) → 날짜 → 거리 또는 충전량 → 메모(선택) → 저장. 저장 직후 서버가 계산한 획득 포인트를 토스트로 표시하고, 레벨이 오르면 도시 애니메이션 재생.
 
+**레벨 안내 (`/eco-city/levels`):** 레벨 카드의 `레벨 안내 보기`로 들어간다. 3D 미리보기 하나와 1~10레벨 목록(필요 포인트, 해금 요소, 달성 상태), 포인트 적립 기준을 보여준다. 목록에서 레벨을 누르면 미리보기 도시가 그 단계로 바뀐다. 캔버스를 레벨마다 띄우면 모바일에서 무거워 하나만 쓴다.
+
 **이미지로 저장:** 캔버스를 PNG로 내려받기 (`preserveDrawingBuffer: true` 필요). 발표 때 "내 도시 공유" 시연용.
 
 ### 21.5 데이터베이스
@@ -1359,6 +1362,7 @@ app.use(cors({
 | Method | Path | 인증 | 설명 |
 | --- | --- | --- | --- |
 | GET | `/api/eco/summary` | O | `{ points, level, levelName, currentLevelPoints, nextLevelPoints, nextUnlock, unlockedLevels, lastSeenLevel, thisMonth: { bikeKm, bikeRecords, walkKm, evCharges, reservations } }` |
+| GET | `/api/eco/levels` | O | 레벨 안내용 기준표 `{ levels: [{ level, points, name, unlock }], rules, reservationPoints, maxDaysBack }` |
 | GET | `/api/eco/activities` | O | `?month=2026-12` 기록 목록 (자동 예약 포인트 항목 포함, `auto: true` 표시) |
 | POST | `/api/eco/activities` | O | 기록 생성, 응답에 `{ activity, earnedPoints, levelUp: { from, to } \| null, notice }` |
 | PATCH | `/api/eco/activities/:id` | O | 본인 기록만 수정, 포인트 재계산. 종류(`type`)는 바꿀 수 없다 |
@@ -1367,7 +1371,7 @@ app.use(cors({
 
 에러 코드: 미래 날짜 400 `FUTURE_DATE`, 30일보다 오래된 날짜 400 `OUT_OF_RANGE`, 그 밖의 입력 오류 400 `INVALID_INPUT`, 남의 기록 403 `NOT_OWNER`, 없는 기록 404 `NOT_FOUND`
 
-레벨 기준표와 포인트 규칙은 서버 상수 파일 하나(`ecoRules.js`)로 관리하고, 프론트는 `/summary` 응답만 사용한다.
+레벨 기준표와 포인트 규칙은 서버 상수 파일 하나(`ecoRules.js`)로 관리하고, 프론트는 `/summary`와 `/levels` 응답만 사용한다.
 
 ### 21.7 3D 구현
 
@@ -1376,7 +1380,7 @@ app.use(cors({
 - 카메라: 랜딩과 같은 Orthographic 아이소메트릭, 천천히 자동 회전(동작 줄이기 설정 시 정지)
 - 마우스 드래그로 돌려 볼 수 있다. 터치는 받지 않아 모바일에서 스크롤을 막지 않는다.
 - 도시가 화면 밖에 있으면 그리기를 멈춘다.
-- 레벨 10 밤 모드: 배경을 짙은 남색, 창문을 발광 재질로 바꾸는 토글
+- 밤 조명 토글(모든 레벨): 배경을 짙은 남색으로, 창문·가로등·관람차 전구·열기구를 발광 재질로 바꾼다. 실제 조명을 늘리지 않아 모바일에서도 가볍다. 낮은 레벨에도 빛날 것이 있도록 가로등은 레벨 1부터 세운다
 
 ### 21.8 어시스턴트와 연결
 

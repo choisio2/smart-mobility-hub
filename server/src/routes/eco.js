@@ -3,6 +3,7 @@ import { Router } from "express";
 import { auth } from "../middlewares/auth.js";
 import {
   getSummary,
+  getLevels,
   listActivities,
   createActivity,
   updateActivity,
@@ -14,6 +15,7 @@ const router = Router();
 
 router.use(auth);
 router.get("/summary", getSummary);
+router.get("/levels", getLevels);
 router.get("/activities", listActivities);
 router.post("/activities", createActivity);
 router.patch("/activities/:id", updateActivity);

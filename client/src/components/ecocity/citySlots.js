@@ -21,6 +21,16 @@ export const LOOP_ROAD = createRoundedPath(
   2.2,
 );
 
+// 도로 바깥쪽 가로등. 팔이 도로 쪽을 향하도록 돌린다
+const LAMP_LINE = 8.45;
+export const STRAIGHT_LAMPS = [-6, 0, 6].map((x) => ({ position: [x, LAMP_LINE], rotationY: Math.PI }));
+export const LOOP_LAMPS = [-3.6, 3.6].flatMap((offset) => [
+  { position: [offset, LAMP_LINE], rotationY: Math.PI },
+  { position: [offset, -LAMP_LINE], rotationY: 0 },
+  { position: [LAMP_LINE, offset], rotationY: -Math.PI / 2 },
+  { position: [-LAMP_LINE, offset], rotationY: Math.PI / 2 },
+]);
+
 
 // ── 레벨별 요소 ──
 export const CITY_SLOTS = [
@@ -46,4 +56,8 @@ export const CITY_SLOTS = [
   { level: 8, type: "tree", position: [8, -8], scale: 0.7 },
   { level: 8, type: "tree", position: [-8.5, 0], scale: 0.5 },
   { level: 8, type: "tree", position: [8.5, -1.5], scale: 0.5 },
+
+  { level: 10, type: "ferrisWheel", position: [-2.7, 1.9] },
+  { level: 10, type: "balloon", position: [6, 0.6], altitude: 7, scale: 1.15 },
+  { level: 10, type: "balloon", position: [-6.6, -1.6], altitude: 9, scale: 0.85 },
 ];

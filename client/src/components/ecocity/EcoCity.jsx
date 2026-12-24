@@ -1,4 +1,4 @@
-/** 나의 3D 에코 도시: 지연 로딩, 마우스 드래그 회전, 밤 모드, 이미지로 저장 (21.4, 21.7) */
+/** 나의 3D 에코 도시: 지연 로딩, 마우스 드래그 회전, 밤 모드, 이미지로 저장 (21.4, 21.7). preview면 레벨 안내용이라 저장 버튼을 숨긴다 */
 import { Suspense, lazy, useRef, useState } from "react";
 import { useInView, useReducedMotion } from "framer-motion";
 import { useMediaQuery } from "../../hooks/useMediaQuery.js";
@@ -7,13 +7,12 @@ import Spinner from "../common/Spinner.jsx";
 import ThreeBoundary from "../three/ThreeBoundary.jsx";
 
 const EcoCity3D = lazy(() => import("./EcoCity3D.jsx"));
-const NIGHT_LEVEL = 10; // 밤 조명 모드가 열리는 레벨 (21.3)
 const MAX_BIKES = 6;
 const DRAG_SPEED = 0.01; // 마우스 1px당 도는 각도(라디안)
 
-export default function EcoCity({ summary, onSeen, showToast }) {
+export default function EcoCity({ summary, onSeen, showToast, preview = false }) {
   const { level, levelName, lastSeenLevel, thisMonth } = summary;
-  const [nightOn, setNightOn] = useState(false);
+  const [night, setNight] = useState(false);
   const frameRef = useRef(null);
   const canvasRef = useRef(null);
   const angleRef = useRef(0);
@@ -23,7 +22,6 @@ export default function EcoCity({ summary, onSeen, showToast }) {
   const still = Boolean(useReducedMotion());
   const compact = useMediaQuery("(max-width: 768px)");
 
-  const night = nightOn && level >= NIGHT_LEVEL;
   // 이번 달 따릉이 기록 1건에 자전거 1대. 기록이 없어도 대여소가 비어 보이지 않게 1대는 둔다
   const bikeCount = Math.min(MAX_BIKES, Math.max(1, thisMonth.bikeRecords));
 
@@ -71,7 +69,7 @@ export default function EcoCity({ summary, onSeen, showToast }) {
       <div
         ref={frameRef}
         role="img"
-        aria-label={`나의 에코 도시, 레벨 ${level} ${levelName}`}
+        aria-label={`${preview ? "미리보기" : "나의"} 에코 도시, 레벨 ${level} ${levelName}`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
@@ -99,19 +97,14 @@ export default function EcoCity({ summary, onSeen, showToast }) {
       </div>
 
       <div className="mt-3 flex gap-2 text-sm">
-        <button type="button" onClick={handleSave} className="btn-secondary px-4 py-2">
-          이미지로 저장
-        </button>
-        {level >= NIGHT_LEVEL && (
-          <button
-            type="button"
-            onClick={() => setNightOn(!nightOn)}
-            aria-pressed={nightOn}
-            className="btn-secondary px-4 py-2"
-          >
-            {nightOn ? "낮으로 보기" : "밤으로 보기"}
+        {!preview && (
+          <button type="button" onClick={handleSave} className="btn-secondary px-4 py-2">
+            이미지로 저장
           </button>
         )}
+        <button type="button" onClick={() => setNight(!night)} aria-pressed={night} className="btn-secondary px-4 py-2">
+          {night ? "밤 조명 끄기" : "밤 조명 켜기"}
+        </button>
       </div>
     </section>
   );

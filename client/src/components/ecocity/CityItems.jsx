@@ -1,7 +1,7 @@
 /** 에코 도시의 요소들: 현재 레벨까지 열린 것만 그리고, 처음 보는 요소는 땅에서 솟아오르게 한다 (21.3, 21.7) */
 import { useLayoutEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { MathUtils, MeshStandardMaterial } from "three";
+import { MathUtils } from "three";
 import BikeStation from "../three/BikeStation.jsx";
 import Building from "../three/Building.jsx";
 import Bush from "../three/Bush.jsx";
@@ -12,9 +12,18 @@ import { MATERIALS } from "../three/materials.js";
 import RoadSurface from "../three/RoadSurface.jsx";
 import Slab from "../three/Slab.jsx";
 import Tree from "../three/Tree.jsx";
-import { CITY_SLOTS, LOOP_LEVEL, LOOP_ROAD, PLOT_HALF, ROAD_WIDTH, STRAIGHT_ROAD } from "./citySlots.js";
+import {
+  CITY_SLOTS,
+  LOOP_LAMPS,
+  LOOP_LEVEL,
+  LOOP_ROAD,
+  PLOT_HALF,
+  ROAD_WIDTH,
+  STRAIGHT_LAMPS,
+  STRAIGHT_ROAD,
+} from "./citySlots.js";
+import { Balloon, FerrisWheel, GLOW, MAX_FRAME, StreetLamp } from "./Landmarks.jsx";
 
-export const MAX_FRAME = 0.05; // 쉬다가 다시 그릴 때 움직임이 한 번에 튀지 않게 한다
 const BASE_DEPTH = 0.8;
 
 // ── 솟아오르기 ──
@@ -67,17 +76,16 @@ function ChargeStation({ position: [x, z] }) {
   );
 }
 
-// 밤에는 창문이 스스로 빛나는 재질을 쓴다
-const NIGHT_WINDOW = new MeshStandardMaterial({ color: "#F6DFA8", emissive: "#F3D48A", emissiveIntensity: 0.85 });
-
-function SlotItem({ slot, bikeCount, night }) {
+function SlotItem({ slot, bikeCount, night, still }) {
   const { type, tone, level: _level, ...props } = slot;
   if (type === "tree") return <Tree {...props} />;
   if (type === "bush") return <Bush {...props} />;
   if (type === "slab") return <Slab {...props} material={MATERIALS[tone]} />;
   if (type === "bikeStation") return <BikeStop {...props} bikeCount={bikeCount} />;
   if (type === "chargeStation") return <ChargeStation {...props} />;
-  return <Building {...props} tone={tone} allSides windowMaterial={night ? NIGHT_WINDOW : undefined} />;
+  if (type === "ferrisWheel") return <FerrisWheel {...props} night={night} still={still} />;
+  if (type === "balloon") return <Balloon {...props} night={night} still={still} />;
+  return <Building {...props} tone={tone} allSides windowMaterial={night ? GLOW : undefined} />;
 }
 
 
@@ -124,6 +132,9 @@ export default function CityItems({ level, lastSeenLevel, bikeCount, night, stil
         />
       </group>
       <RoadSurface curve={hasLoop ? LOOP_ROAD : STRAIGHT_ROAD} width={ROAD_WIDTH} />
+      {(hasLoop ? LOOP_LAMPS : STRAIGHT_LAMPS).map((lamp) => (
+        <StreetLamp key={lamp.position.join()} {...lamp} night={night} />
+      ))}
       <MyCar key={hasLoop ? "loop" : "parked"} driving={hasLoop && !still} />
       {CITY_SLOTS.filter((slot) => slot.level <= level).map((slot) => (
         <Rise
@@ -131,7 +142,7 @@ export default function CityItems({ level, lastSeenLevel, bikeCount, night, stil
           animate={!still && slot.level > lastSeenLevel}
           delay={(slot.level - lastSeenLevel - 1) * RISE_STAGGER}
         >
-          <SlotItem slot={slot} bikeCount={bikeCount} night={night} />
+          <SlotItem slot={slot} bikeCount={bikeCount} night={night} still={still} />
         </Rise>
       ))}
     </>

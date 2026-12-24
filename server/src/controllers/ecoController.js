@@ -9,7 +9,16 @@ import {
   listMonthActivities,
   recalculateDay,
 } from "../services/ecoService.js";
-import { ACTIVITY_RULES, ACTIVITY_TYPES, MAX_DAYS_BACK, levelInfo, levelOf, rawPoints } from "../utils/ecoRules.js";
+import {
+  ACTIVITY_RULES,
+  ACTIVITY_TYPES,
+  LEVELS,
+  MAX_DAYS_BACK,
+  RESERVATION_POINTS,
+  levelInfo,
+  levelOf,
+  rawPoints,
+} from "../utils/ecoRules.js";
 import { addDaysKst, isValidDateString, todayKst } from "../utils/time.js";
 
 const MEMO_MAX_LENGTH = 100;
@@ -92,6 +101,19 @@ export async function getSummary(req, res, next) {
   } catch (err) {
     next(err);
   }
+}
+
+// 레벨 안내 페이지용 기준표. 규칙을 화면에 따로 적지 않도록 상수를 그대로 내려준다
+export function getLevels(req, res) {
+  res.json({
+    success: true,
+    data: {
+      levels: LEVELS,
+      rules: ACTIVITY_TYPES.map((type) => ({ type, ...ACTIVITY_RULES[type] })),
+      reservationPoints: RESERVATION_POINTS,
+      maxDaysBack: MAX_DAYS_BACK,
+    },
+  });
 }
 
 // 레벨은 서버가 계산한 현재 값으로 저장한다. 클라이언트가 보낸 값은 쓰지 않는다

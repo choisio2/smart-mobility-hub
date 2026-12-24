@@ -7,6 +7,7 @@ import LandingPage from "./pages/LandingPage.jsx";
 import MapPage from "./pages/MapPage.jsx";
 import ReservePage from "./pages/ReservePage.jsx";
 import EcoCityPage from "./pages/EcoCityPage.jsx";
+import EcoLevelsPage from "./pages/EcoLevelsPage.jsx";
 import MyPage from "./pages/MyPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
@@ -33,6 +34,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <EcoCityPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/eco-city/levels"
+            element={
+              <ProtectedRoute>
+                <EcoLevelsPage />
               </ProtectedRoute>
             }
           />

@@ -40,7 +40,7 @@ export const LEVELS = [
   { level: 7, points: 2200, name: "작은 도시", unlock: "낮은 건물 3채" },
   { level: 8, points: 3000, name: "활기찬 도시", unlock: "고층 빌딩과 나무" },
   { level: 9, points: 4000, name: "달리는 도시", unlock: "넓은 도로와 달리는 자동차" },
-  { level: 10, points: 5500, name: "에코 시티", unlock: "밤 조명 모드" },
+  { level: 10, points: 5500, name: "에코 시티", unlock: "대관람차와 열기구" },
 ];
 
 export function levelOf(points) {

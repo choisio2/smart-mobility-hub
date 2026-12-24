@@ -1,4 +1,6 @@
 /** 에코 레벨 카드: 레벨 이름, 누적 포인트, 다음 레벨까지의 진행 막대 (21.4) */
+import { Link } from "react-router-dom";
+
 export default function EcoLevelCard({ summary }) {
   const { points, level, levelName, currentLevelPoints, nextLevelPoints, nextUnlock } = summary;
   const isMaxLevel = nextLevelPoints === null;
@@ -33,6 +35,9 @@ export default function EcoLevelCard({ summary }) {
           다음 해금: <span className="font-medium text-primary">{nextUnlock}</span>
         </p>
       )}
+      <Link to="/eco-city/levels" className="text-link mt-3 inline-block text-sm">
+        레벨 안내 보기
+      </Link>
     </section>
   );
 }

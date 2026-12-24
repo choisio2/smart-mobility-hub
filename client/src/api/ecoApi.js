@@ -6,6 +6,11 @@ export async function getEcoSummary() {
   return data.data; // { points, level, levelName, ..., thisMonth }
 }
 
+export async function getEcoLevels() {
+  const { data } = await axiosClient.get("/eco/levels");
+  return data.data; // { levels, rules, reservationPoints, maxDaysBack }
+}
+
 export async function listEcoActivities(month) {
   const { data } = await axiosClient.get("/eco/activities", { params: { month } });
   return data.data; // { month, activities }

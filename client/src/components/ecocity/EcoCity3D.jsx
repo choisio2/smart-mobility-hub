@@ -3,7 +3,8 @@ import { forwardRef, useEffect, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrthographicCamera } from "@react-three/drei";
 import { CAR_LAYER } from "../three/MainCar.jsx";
-import CityItems, { MAX_FRAME, RISE_SECONDS, RISE_STAGGER } from "./CityItems.jsx";
+import CityItems, { RISE_SECONDS, RISE_STAGGER } from "./CityItems.jsx";
+import { MAX_FRAME } from "./Landmarks.jsx";
 
 // ── 카메라 ──
 const DISTANCE = 40;
@@ -36,7 +37,7 @@ function CityCamera() {
 
 // ── 조명 ──
 const DAY = { background: "#F8FAFC", sky: "#FFFFFF", ground: "#E8EDF3", ambient: 2.45, sun: 0.95 };
-const NIGHT = { background: "#0F172A", sky: "#93A7D6", ground: "#1E293B", ambient: 0.75, sun: 0.3 };
+const NIGHT = { background: "#0F172A", sky: "#93A7D6", ground: "#1E293B", ambient: 0.55, sun: 0.25 };
 
 function CityLights({ night, shadowMapSize }) {
   const light = night ? NIGHT : DAY;
