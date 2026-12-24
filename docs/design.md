@@ -935,7 +935,7 @@ smart-mobility/
 **Cloudflare Workers**
 - `client/wrangler.jsonc`의 `not_found_handling: "single-page-application"` 설정이 알 수 없는 경로를 `index.html`로 돌려준다. → React Router의 `/map`, `/mypage` 새로고침이 정상 동작한다.
 - `wrangler.jsonc`의 `name`은 대시보드의 Worker 이름(`smart-mobility-hub`)과 같아야 한다.
-- 환경 변수 `VITE_API_BASE_URL`, `VITE_KAKAO_JS_KEY`는 빌드 시점에 주입되므로 Worker의 런타임 변수가 아니라 빌드 변수에 넣고 재배포한다.
+- 환경 변수 `VITE_API_BASE_URL`, `VITE_KAKAO_JS_KEY`는 빌드 시점에 주입되므로 `client/.env.production`에 적어 커밋한다. 둘 다 브라우저에 공개되는 값이고, 카카오 JavaScript 키는 등록한 도메인에서만 동작한다. 비밀키는 이 파일에 넣지 않는다.
 
 **Render (무료)**
 - 15분 동안 요청이 없으면 서버가 잠들고, 다음 요청 때 깨어나는 데 약 1분 걸린다.

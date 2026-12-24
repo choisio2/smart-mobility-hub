@@ -40,7 +40,7 @@ cd client && npm run build   # 프론트 빌드
 - 답변은 한국어 존댓말로 한다.
 
 ## 반드시 지킬 규칙
-- API 키, DB 주소, JWT 비밀키는 절대 코드에 직접 쓰지 않는다. `server/.env`, `client/.env`로 관리하고 `.env.example`에 키 이름만 남긴다.
+- API 키, DB 주소, JWT 비밀키는 절대 코드에 직접 쓰지 않는다. `server/.env`, `client/.env`로 관리하고 `.env.example`에 키 이름만 남긴다. 예외: `client/.env.production`은 브라우저에 공개되는 값(API 주소, 카카오 JavaScript 키)만 담아 커밋한다.
 - `.env`, `node_modules`는 `.gitignore`에 포함한다.
 - 공공 API는 반드시 server를 거쳐 호출한다. client에서 직접 부르지 않는다.
 - 날짜·시간 판단은 항상 한국 시간(`Asia/Seoul`) 기준이다. 예약 날짜는 `YYYY-MM-DD` 문자열, 슬롯은 `HH:00` 문자열로 저장한다.
