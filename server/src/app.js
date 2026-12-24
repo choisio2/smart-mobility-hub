@@ -8,6 +8,7 @@ import authRouter from "./routes/auth.js";
 import mobilityRouter from "./routes/mobility.js";
 import favoritesRouter from "./routes/favorites.js";
 import reservationsRouter from "./routes/reservations.js";
+import ecoRouter from "./routes/eco.js";
 import { warmUpEvCache } from "./services/evService.js";
 
 const app = express();
@@ -28,6 +29,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/mobility", mobilityRouter);
 app.use("/api/favorites", favoritesRouter);
 app.use("/api/reservations", reservationsRouter);
+app.use("/api/eco", ecoRouter);
 
 
 // ── 에러 처리 ──

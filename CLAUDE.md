@@ -25,6 +25,7 @@ docs/     설계서(design.md), API 응답 캡처, 화면 캡처
 cd server && npm run dev     # 백엔드 개발 서버 (nodemon)
 cd server && node seed.js    # 시드 데이터 초기화 (예약·찜도 모두 지워짐)
 cd server && npm run add-partners  # 제휴 충전소만 추가 (기존 데이터 유지)
+cd server && npm run add-eco-seed  # tester의 에코 기록만 다시 넣기 (예약·찜 유지)
 cd client && npm run dev     # 프론트 개발 서버 (http://localhost:5173)
 cd client && npm run build   # 프론트 빌드
 ```

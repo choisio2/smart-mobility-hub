@@ -469,6 +469,7 @@ users (1) ────< (N) favorites
 | `email` | String | required, unique, lowercase, trim | 로그인 ID |
 | `passwordHash` | String | required | bcrypt 해시 (원문 저장 금지) |
 | `nickname` | String | required, 2~20자 | 표시 이름 |
+| `cityLastSeenLevel` | Number | 기본 1 | 에코 도시에서 마지막으로 본 레벨 (21.3) |
 | `createdAt`, `updatedAt` | Date | timestamps | |
 
 인덱스: `{ email: 1 }` unique
@@ -823,8 +824,9 @@ src/
 │  ├─ mypage/        ReservationCard, FavoriteCard, MyTabs
 │  ├─ landing/       ScrollStory, HeroSection, StorySection, FinalSection, SummaryCard, Hero3D, Hero3DBoundary,
 │  │                 storyTimeline(섹션 길이)
-│  │  └─ city/       CityScene, StudioLights, Ground, Road, Building, Tree, Bush, MainCar, ParkedCar,
-│  │                 Bicycle, Bar, BikeStation, EvCharger, ChargeRing, MapPin + 데이터(cityLayout, roadPath, drivePath, materials, carGeometry)
+│  │  └─ city/       CityScene, Ground, Road, EvCharger, ChargeRing, cityLayout(배치), roadPath, drivePath(주행)
+│  ├─ three/         랜딩·에코 도시 공용 3D 요소: Building, Tree, Bush, MainCar, ParkedCar, Bicycle, Bar,
+│  │                 BikeStation, Charger, MapPin, Slab, StudioLights, materials, carGeometry, constants
 │  └─ common/        Button, Badge, Toast, Spinner, EmptyState, SourceBadge, FavoriteButton, Icons
 ```
 
@@ -875,16 +877,16 @@ smart-mobility/
 ├─ server/                       # Express
 │  ├─ src/
 │  │  ├─ config/                 # db.js, env.js
-│  │  ├─ models/                 # User.js, Favorite.js, Reservation.js, PartnerStation.js
+│  │  ├─ models/                 # User.js, Favorite.js, Reservation.js, PartnerStation.js, EcoActivity.js
 │  │  ├─ routes/                 # auth.js, mobility.js, favorites.js, reservations.js
 │  │  ├─ controllers/
-│  │  ├─ services/               # evService.js, bikeService.js (공공 API 호출·정규화·캐시)
+│  │  ├─ services/               # evService.js, bikeService.js (공공 API 호출·정규화·캐시), ecoService.js (에코 포인트 집계)
 │  │  ├─ middlewares/            # auth.js, errorHandler.js, validate.js
-│  │  ├─ utils/                  # time.js (KST), slots.js
-│  │  ├─ data/                   # partnerStations.js (제휴 충전소 목록)
+│  │  ├─ utils/                  # time.js (KST), slots.js, ecoRules.js (포인트·레벨 기준)
+│  │  ├─ data/                   # partnerStations.js (제휴 충전소 목록), ecoSeed.js (tester 에코 기록)
 │  │  ├─ mocks/                  # mockEvStations.json, mockBikes.json
 │  │  └─ app.js
-│  ├─ scripts/                   # checkApis.mjs, addPartners.mjs 등 개발용 1회성 스크립트 (배포 대상 아님)
+│  ├─ scripts/                   # checkApis.mjs, addPartners.mjs, addEcoSeed.mjs 등 개발용 1회성 스크립트 (배포 대상 아님)
 │  ├─ seed.js
 │  ├─ .env                       # MONGODB_URI, JWT_SECRET, DATA_GO_KR_KEY, SEOUL_API_KEY, CLIENT_ORIGIN
 │  └─ package.json
@@ -1288,6 +1290,8 @@ app.use(cors({
 | 9 | 4,000 | 도로 확장 + 자동차가 도로를 순환 주행 |
 | 10 | 5,500 | 도시 완성: 밤 조명 모드(창문 불빛) 해금 |
 
+**레벨 이름:** 1 빈 부지, 2 새싹 마을, 3 잔디 마을, 4 초록 동네, 5 충전 동네, 6 호수 동네, 7 작은 도시, 8 활기찬 도시, 9 달리는 도시, 10 에코 시티
+
 **배치 방식:** 요소마다 정해진 자리(slot)가 있다. `citySlots.js`에 레벨별 좌표를 고정해 두면 새로고침해도 도시 모양이 항상 같다. 무작위 배치는 쓰지 않는다.
 
 **레벨업 연출:** 사용자 문서에 마지막으로 본 레벨(`cityLastSeenLevel`)을 저장해 두고, 현재 레벨이 더 높으면 새 요소가 아래에서 솟아오르며 나타나는 애니메이션(0.6초)을 한 번 보여준 뒤 값을 갱신한다.
@@ -1342,7 +1346,7 @@ app.use(cors({
 **`users` 필드 추가**
 - `cityLastSeenLevel`: Number, 기본 1
 
-**하루 상한 처리:** 기록 저장 시 같은 날 같은 종류의 기존 포인트 합을 구해, 상한을 넘는 만큼은 0점 처리하고 응답에 "오늘 따릉이 포인트 상한에 도달했어요" 안내를 담는다.
+**하루 상한 처리:** 기록 저장 시 같은 날 같은 종류의 기존 포인트 합을 구해, 상한을 넘는 만큼은 0점 처리하고 응답에 "오늘 따릉이 포인트 상한에 도달했어요" 안내(`notice`)를 담는다. 수정·삭제 뒤에도 그날 같은 종류의 기록을 등록 순서대로 다시 계산하므로, 앞 기록을 지우면 0점이던 뒤 기록의 포인트가 살아난다.
 
 ### 21.6 API 명세
 
@@ -1350,10 +1354,12 @@ app.use(cors({
 | --- | --- | --- | --- |
 | GET | `/api/eco/summary` | O | `{ points, level, levelName, currentLevelPoints, nextLevelPoints, nextUnlock, unlockedLevels, lastSeenLevel, thisMonth: { bikeKm, walkKm, evCharges, reservations } }` |
 | GET | `/api/eco/activities` | O | `?month=2026-12` 기록 목록 (자동 예약 포인트 항목 포함, `auto: true` 표시) |
-| POST | `/api/eco/activities` | O | 기록 생성, 응답에 `{ activity, earnedPoints, levelUp: { from, to } \| null }` |
-| PATCH | `/api/eco/activities/:id` | O | 본인 기록만 수정, 포인트 재계산 |
+| POST | `/api/eco/activities` | O | 기록 생성, 응답에 `{ activity, earnedPoints, levelUp: { from, to } \| null, notice }` |
+| PATCH | `/api/eco/activities/:id` | O | 본인 기록만 수정, 포인트 재계산. 종류(`type`)는 바꿀 수 없다 |
 | DELETE | `/api/eco/activities/:id` | O | 본인 기록만 삭제 |
-| PATCH | `/api/eco/seen-level` | O | `cityLastSeenLevel` 갱신 |
+| PATCH | `/api/eco/seen-level` | O | `cityLastSeenLevel`을 서버가 계산한 현재 레벨로 갱신 (요청 본문 없음) |
+
+에러 코드: 미래 날짜 400 `FUTURE_DATE`, 30일보다 오래된 날짜 400 `OUT_OF_RANGE`, 그 밖의 입력 오류 400 `INVALID_INPUT`, 남의 기록 403 `NOT_OWNER`, 없는 기록 404 `NOT_FOUND`
 
 레벨 기준표와 포인트 규칙은 서버 상수 파일 하나(`ecoRules.js`)로 관리하고, 프론트는 `/summary` 응답만 사용한다.
 
@@ -1371,8 +1377,9 @@ app.use(cors({
 
 ### 21.9 시드 데이터
 
-- `tester` 계정에 최근 2주간 기록 8~10건을 넣어 **레벨 4(약 650점)** 로 시작 → 채점자가 처음 열었을 때 도시가 어느 정도 채워져 있음
-- 다음 레벨까지 50점 정도만 남겨두어, 채점자가 "따릉이 5km" 하나만 기록해도 **레벨업 애니메이션을 바로 볼 수 있게** 설정
+- `tester` 계정에 최근 2주간 기록 8~10건을 넣어 **레벨 4(약 950점)** 로 시작 → 채점자가 처음 열었을 때 도시가 어느 정도 채워져 있음
+- 다음 레벨까지 50점 정도만 남겨두어, 채점자가 "따릉이 5km" 하나만 기록해도 **레벨업 애니메이션을 바로 볼 수 있게** 설정. 예약 자동 포인트까지 합쳐 950~990점이 되도록 맞춘다
+- 기존 예약·찜을 지우지 않고 에코 기록만 다시 넣을 때는 `npm run add-eco-seed`
 
 ### 21.10 테스트 시나리오
 

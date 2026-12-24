@@ -1,4 +1,4 @@
-/** 시드 데이터 생성 스크립트. 실행할 때마다 예약·찜·제휴 데이터를 모두 지우고 다시 넣는다(멱등). 제휴 충전소만 추가하려면 scripts/addPartners.mjs를 쓴다. `node seed.js`로 실행 */
+/** 시드 데이터 생성 스크립트. 실행할 때마다 예약·찜·제휴·에코 데이터를 모두 지우고 다시 넣는다(멱등). 제휴 충전소만 추가하려면 scripts/addPartners.mjs, tester의 에코 기록만 다시 넣으려면 scripts/addEcoSeed.mjs를 쓴다. `node seed.js`로 실행 */
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import { env } from "./src/config/env.js";
@@ -7,6 +7,8 @@ import Favorite from "./src/models/Favorite.js";
 import Reservation from "./src/models/Reservation.js";
 import PartnerStation from "./src/models/PartnerStation.js";
 import { PARTNER_STATIONS } from "./src/data/partnerStations.js";
+import { seedEcoActivities } from "./src/data/ecoSeed.js";
+import EcoActivity from "./src/models/EcoActivity.js";
 import { todayKst, addDaysKst } from "./src/utils/time.js";
 
 const TESTER_EMAIL = "tester@demo.com";
@@ -28,6 +30,7 @@ async function clearAll() {
     Favorite.deleteMany({}),
     Reservation.deleteMany({}),
     PartnerStation.deleteMany({}),
+    EcoActivity.deleteMany({}),
   ]);
 }
 
@@ -98,9 +101,10 @@ async function main() {
   await seedPartnerStations();
   await seedFavorites(tester);
   await seedReservations(tester, other);
+  const eco = await seedEcoActivities(tester._id); // 예약 수를 세므로 예약 다음에 넣는다
 
   console.log(
-    `[seed] 완료 — users: 2, partnerStations: ${PARTNER_STATIONS.length}, favorites: 4, reservations: 5`,
+    `[seed] 완료 — users: 2, partnerStations: ${PARTNER_STATIONS.length}, favorites: 4, reservations: 5, ecoActivities: ${eco.count}`,
   );
   await mongoose.disconnect();
   process.exit(0);

@@ -25,7 +25,8 @@ export function todayKst() {
 // ── 형식 검증 ──
 // date: YYYY-MM-DD, timeSlot: HH:00 (09:00~22:00 운영시간 내)
 export function isValidDateString(date) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) && dayjs(date, "YYYY-MM-DD", true).isValid();
+  // 2026-02-31처럼 없는 날짜는 dayjs가 다음 달로 넘기므로, 다시 문자열로 바꿔 같은지 본다
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && dayjs(date).format("YYYY-MM-DD") === String(date);
 }
 
 // 형식만 본다 (HH:00). 운영시간 안인지는 isValidTimeSlot에서 따로 본다 — 에러 코드를 다르게 주기 위해서다.
