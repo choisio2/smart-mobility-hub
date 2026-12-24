@@ -154,7 +154,7 @@
 | FR-42 | 마이페이지 | 예약을 취소한다 | 필수 |
 | FR-43 | 마이페이지 | 찜 목록을 전기차 / 따릉이 탭으로 나눠 보여준다 | 필수 |
 | FR-44 | 마이페이지 | 찜 항목 클릭 시 지도로 이동해 패널을 연다 | 필수 |
-| FR-50 | 랜딩 | 3D 히어로 영역과 기능 소개 카드를 보여준다 | 필수 (마지막 단계) |
+| FR-50 | 랜딩 | 3D 히어로와 스크롤에 따라 이어지는 기능 소개를 보여준다 | 필수 (마지막 단계) |
 
 ### 3.2 비기능 요구사항
 
@@ -218,7 +218,7 @@
 | HTTP | Axios | 인터셉터로 JWT 자동 첨부, 401 공통 처리 |
 | 지도 | Kakao Maps JS SDK + `react-kakao-maps-sdk` | 국내 주소·지명 정확도, React 컴포넌트로 마커·클러스터러 사용 가능 |
 | 애니메이션 | Framer Motion | 바텀 시트·사이드 패널 슬라이드 |
-| 3D | Spline(`@splinetool/react-spline`) 또는 `@react-three/fiber` + `drei` | 랜딩 히어로 전용. 마지막 단계에 결정 |
+| 3D | `three` 0.170 + `@react-three/fiber` 8 + `@react-three/drei` 9 | 랜딩 히어로 전용. 외부 모델 없이 기본 도형으로 제작. fiber 9는 React 19용이라 8을 쓴다 |
 | 백엔드 | Node.js 26 LTS + Express | 수업의 MERN 스택 |
 | ODM | Mongoose | 스키마 정의, 인덱스, 검증 |
 | 인증 | jsonwebtoken, bcryptjs | 토큰 기반 인증, 비밀번호 해시 |
@@ -581,9 +581,11 @@ users (1) ────< (N) favorites
 | GET | `/mobility/ev` | X | `swLat, swLng, neLat, neLng` (선택) | `{ stations: [...], updatedAt, source }` |
 | GET | `/mobility/ev/:statId` | X | - | `{ station, updatedAt, source }` 충전기별 상태(`chargers`), `useTime`, `busiNm`, `parkingFree`, `isPartner` 포함 |
 | GET | `/mobility/bikes` | X | `swLat, swLng, neLat, neLng` (선택) | `{ stations: [...], updatedAt, source }` |
+| GET | `/mobility/summary` | X | - | `{ availableChargers, availableBikes, updatedAt, source }` 서울 전체 합계 (랜딩 카드용) |
 
 - `source`: `"live"` | `"cache"` | `"mock"` → 프론트에서 "실시간 / N분 전 / 예시 데이터" 배지 표시
 - EV의 `updatedAt`은 전체 목록을 받은 시각이 아니라 **충전기 상태를 마지막으로 갱신한 시각**이다
+- `/mobility/summary`는 위 두 목록과 같은 캐시를 합산한다. `updatedAt`은 둘 중 오래된 시각, `source`는 하나라도 `mock`이면 `mock`이다
 - EV 목록 응답 예시
   ```json
   {
@@ -736,7 +738,7 @@ export const auth = (req, res, next) => {
 
 | 경로 | 페이지 | 로그인 필요 | 설명 |
 | --- | --- | --- | --- |
-| `/` | LandingPage | X | 3D 히어로 + 기능 소개 카드 3개 |
+| `/` | LandingPage | X | 3D 히어로 + 스크롤 기능 소개 3개 |
 | `/map` | MapPage | X | 통합 지도. `?type=EV&id=...&lat=...&lng=...` 지원 |
 | `/reserve/:statId` | ReservePage | O | 날짜 탭 + 슬롯 그리드 (모바일은 페이지, PC는 모달로도 가능) |
 | `/mypage` | MyPage | O | 탭: 내 예약 / 찜한 충전소 / 찜한 따릉이 |
@@ -798,9 +800,11 @@ PC (md 이상)                              모바일 (md 미만)
 - 탭 2, 3 찜: 카드 클릭 → `/map?type=EV&id=...&lat=...&lng=...`, `♥` 버튼으로 해제
 
 **랜딩 화면**
-- 1섹션(100vh): 다크 톤 배경 + `<Hero3D />` + 타이틀 + `[지도 바로 보기]` `[충전기 예약하기]`
-- 2섹션: 기능 카드 3개 (통합 지도 / 충전기 예약 / 마이페이지)
-- 3섹션: 데이터 출처 표기 (환경부·한국환경공단, 서울시 열린데이터광장)
+- 1섹션(헤더 제외 화면 높이): 밝은 배경(`#F8FAFC`), 왼쪽 40% 타이틀·부제·`[Explore Map →]`, 오른쪽 3D 도시 `<Hero3D />`. 768px 이하는 위아래로 쌓는다
+- 3D 캔버스는 화면에 고정(`position: sticky`)하고 그 위로 글이 지나간다. 스크롤에 맞춰 메인 차가 달린다
+- 2섹션 지금 서울은: 차 옆 카드에 `/mobility/summary` 결과 표시
+- 3~5섹션: 통합 지도(대여소 옆) / 충전기 예약(충전 칸에 정지, 빛 링) / 찜·마이페이지(핀 쪽으로 이동)
+- 6섹션: `[지도에서 시작하기]` 버튼 + 데이터 출처 푸터 (환경부·한국환경공단, 서울 열린데이터광장)
 
 ### 10.3 컴포넌트 구조
 
@@ -813,7 +817,10 @@ src/
 │  │                 EvDetail, EvStatusCard, ChargerList, BikeDetail, CellBar, UpdatedLabel
 │  ├─ reserve/       DateTabs, SlotGrid, ReserveConfirmModal
 │  ├─ mypage/        ReservationCard, FavoriteCard, MyTabs
-│  ├─ landing/       Hero3D (처음엔 Hero3DPlaceholder), FeatureCards
+│  ├─ landing/       ScrollStory, HeroSection, StorySection, FinalSection, SummaryCard, Hero3D, Hero3DBoundary,
+│  │                 storyTimeline(섹션 길이)
+│  │  └─ city/       CityScene, StudioLights, Ground, Road, Building, Tree, Bush, MainCar, ParkedCar,
+│  │                 Bicycle, Bar, BikeStation, EvCharger, ChargeRing, MapPin + 데이터(cityLayout, roadPath, drivePath, materials, carGeometry)
 │  └─ common/        Button, Badge, Toast, Spinner, EmptyState, SourceBadge, FavoriteButton
 ```
 
@@ -832,11 +839,13 @@ src/
 ### 10.5 3D 히어로 원칙
 
 - 랜딩 첫 화면에만 사용. 지도·예약·마이페이지에는 3D를 띄우지 않는다.
-- 드래그 회전(OrbitControls) 사용 금지 → 모바일에서 스크롤 터치를 가로채기 때문. 자동 회전 + 마우스 위치에 따른 살짝 기울기 정도만.
-- 모델은 `.glb` 1개, 3MB 이하. 또는 Spline 씬.
-- `React.lazy` + `<Suspense>`로 지연 로딩하고 로딩 중에는 그라데이션 배경 표시.
-- 768px 이하에서는 `dpr={[1, 1.5]}`로 해상도를 낮추거나 정지 이미지(WebP)·짧은 루프 영상으로 대체.
-- 처음에는 `<Hero3DPlaceholder />`로 자리만 잡고 기능을 모두 완성한 뒤 교체한다.
+- 드래그 회전(OrbitControls) 사용 금지 → 모바일에서 스크롤 터치를 가로채기 때문. 캔버스는 `pointer-events: none`. 메인 차는 스크롤 위치에 맞춰 주행 곡선(`drivePath.js`)을 따라 달리고, 카메라는 차 이동량의 일부만 천천히 따라간다.
+- 스크롤은 Framer Motion `useScroll`로 읽는다. 브라우저 기본 스크롤을 그대로 써서 모바일에서도 막히지 않는다.
+- '동작 줄이기' 설정이면 섹션별 최종 위치만 보여준다. 모바일은 카메라 이동을 줄이고 빛 링을 뺀다.
+- 외부 모델 파일 없이 three.js 기본 도형으로 만든다. `frameloop="demand"`로 움직임이 있을 때만 그린다.
+- `React.lazy` + `<Suspense>`로 지연 로딩하고 로딩 중에는 배경색만 표시.
+- 768px 이하에서는 `dpr={[1, 1.5]}`로 해상도를 낮추고 자전거·보조 차 수를 줄인다.
+- WebGL을 쓸 수 없으면 `Hero3DBoundary`가 오류를 막아 제목과 버튼만 보여준다.
 
 ---
 

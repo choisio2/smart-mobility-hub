@@ -21,3 +21,8 @@ export async function listBikes(bounds) {
   const { data } = await axiosClient.get("/mobility/bikes", { params: boundsToParams(bounds) });
   return data.data; // { stations, updatedAt, source }
 }
+
+export async function getSummary() {
+  const { data } = await axiosClient.get("/mobility/summary");
+  return data.data; // { availableChargers, availableBikes, updatedAt, source }
+}

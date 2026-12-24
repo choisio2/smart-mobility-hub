@@ -1,3 +1,27 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* 히어로 3D 가장자리를 배경색으로 사라지게 하는 마스크 */
+.hero-fade {
+  mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 85%, transparent);
+}
+
+@media (min-width: 769px) {
+  .hero-fade {
+    mask-image: linear-gradient(to right, transparent 2%, #000 26%),
+      linear-gradient(to bottom, transparent 6%, #000 30%, #000 76%, transparent 98%);
+    mask-composite: intersect;
+  }
+}
+
+/* 랜딩 무대 한 칸의 높이: 화면에서 헤더(모바일은 하단 탭바까지)를 뺀 크기 */
+.story-stage {
+  --stage: max(480px, calc(100svh - 7rem));
+}
+
+@media (min-width: 768px) {
+  .story-stage {
+    --stage: max(480px, calc(100svh - 3.5rem));
+  }
+}
