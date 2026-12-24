@@ -1,4 +1,4 @@
-/** 마이페이지: 내 예약 / 찜한 충전소 / 찜한 따릉이 탭 (10.2). 선택한 탭은 주소(?tab=)에 남겨 뒤로 가기에도 유지한다. */
+/** 마이페이지: 내 예약 / 찜한 충전소 / 찜한 따릉이 / 나의 에코 도시 탭 (10.2, 21.4). 선택한 탭은 주소(?tab=)에 남겨 뒤로 가기에도 유지한다. */
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { cancelReservation, listMyReservations } from "../api/reservationApi.js";
@@ -6,6 +6,7 @@ import { useAuthStore } from "../stores/useAuthStore.js";
 import { useFavoriteStore } from "../stores/useFavoriteStore.js";
 import MyTabs, { MY_TABS } from "../components/mypage/MyTabs.jsx";
 import ReservationCard from "../components/mypage/ReservationCard.jsx";
+import EcoTab from "../components/mypage/EcoTab.jsx";
 import FavoriteCard from "../components/mypage/FavoriteCard.jsx";
 import ReserveConfirmModal from "../components/reserve/ReserveConfirmModal.jsx";
 import EmptyState from "../components/common/EmptyState.jsx";
@@ -183,6 +184,7 @@ export default function MyPage() {
         {tab === "reservations" && <ReservationsTab showToast={setToast} />}
         {tab === "ev" && <FavoritesTab type="EV" showToast={setToast} />}
         {tab === "bike" && <FavoritesTab type="BIKE" showToast={setToast} />}
+        {tab === "eco" && <EcoTab showToast={setToast} />}
       </div>
 
       <Toast toast={toast} onClose={closeToast} />

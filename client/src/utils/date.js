@@ -25,6 +25,16 @@ export function datesFromToday(count) {
   return Array.from({ length: count }, (_, i) => new Date(start + i * DAY_MS).toISOString().slice(0, 10));
 }
 
+export function addDays(date, days) {
+  return new Date(toUtcDate(date).getTime() + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+// "2026-01", -1 → "2025-12"
+export function addMonths(month, count) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, monthNumber - 1 + count, 1)).toISOString().slice(0, 7);
+}
+
 
 // ── 표시용 ──
 export function weekdayOf(date) {

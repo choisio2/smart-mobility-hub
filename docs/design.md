@@ -821,7 +821,8 @@ src/
 │  │                 DetailPanel (PC), BottomSheet (모바일), DetailSheet (2단 시트), DetailLayout,
 │  │                 EvDetail, EvStatusCard, ChargerList, BikeDetail, CellBar, UpdatedLabel
 │  ├─ reserve/       DateTabs, SlotGrid, ReserveConfirmModal
-│  ├─ mypage/        ReservationCard, FavoriteCard, MyTabs
+│  ├─ mypage/        ReservationCard, FavoriteCard, MyTabs,
+│  │                 EcoTab, EcoLevelCard, EcoMonthCard, EcoActivityItem, EcoActivityModal
 │  ├─ landing/       ScrollStory, HeroSection, StorySection, FinalSection, SummaryCard, Hero3D, Hero3DBoundary,
 │  │                 storyTimeline(섹션 길이)
 │  │  └─ city/       CityScene, Ground, Road, EvCharger, ChargeRing, cityLayout(배치), roadPath, drivePath(주행)
@@ -1322,7 +1323,9 @@ app.use(cors({
 
 **모바일:** 도시 → 레벨 카드 → 이번 달 → 기록 목록 순서로 세로 배치
 
-**기록 모달:** 종류 선택(따릉이/도보/전기차 충전) → 날짜 → 거리 또는 충전량 → 메모(선택) → 저장. 저장 직후 예상 획득 포인트를 토스트로 표시하고, 레벨이 오르면 도시 애니메이션 재생.
+**기록 목록:** 한 달씩 보여주고 `이전 달`·`다음 달` 버튼으로 넘긴다.
+
+**기록 모달:** 종류 선택(따릉이/도보/전기차 충전) → 날짜 → 거리 또는 충전량 → 메모(선택) → 저장. 저장 직후 서버가 계산한 획득 포인트를 토스트로 표시하고, 레벨이 오르면 도시 애니메이션 재생.
 
 **이미지로 저장:** 캔버스를 PNG로 내려받기 (`preserveDrawingBuffer: true` 필요). 발표 때 "내 도시 공유" 시연용.
 
