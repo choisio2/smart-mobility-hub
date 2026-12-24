@@ -226,7 +226,7 @@
 | 날짜 | dayjs + utc/timezone 플러그인 | 서버(UTC)에서 한국 시간 계산 |
 | 검증 | express-validator 또는 zod | 요청 값 검증 |
 | DB | MongoDB Atlas Free 클러스터 | 무료, 학습용으로 충분 |
-| 배포(프론트) | Cloudflare Pages | 무료 정적 호스팅, SPA 라우팅 기본 지원 |
+| 배포(프론트) | Cloudflare Workers (정적 자산) | 무료 정적 호스팅, `wrangler.jsonc`로 SPA 라우팅 지원 |
 | 배포(백엔드) | Render Free Web Service | 무료 Node 서버 |
 
 ---
@@ -251,7 +251,7 @@
 2. 앱 설정에서 카카오맵 사용 설정 ON
 3. `[플랫폼 키] > [JavaScript 키] > [JavaScript SDK 도메인]`에 아래 도메인 등록
    - `http://localhost:5173` (Vite 개발 서버)
-   - `https://<프로젝트명>.pages.dev` (Cloudflare Pages 배포 주소)
+   - `https://smart-mobility-hub.<계정 이름>.workers.dev` (Cloudflare Workers 배포 주소)
    - 커스텀 도메인을 쓰면 그 주소도 추가
 4. 프론트 `.env`에 `VITE_KAKAO_JS_KEY=...` 저장
 
@@ -926,16 +926,16 @@ smart-mobility/
 
 | 대상 | 서비스 | 비고 |
 | --- | --- | --- |
-| 프론트엔드 | Cloudflare Pages | 빌드 명령 `npm run build`, 출력 `dist`, 루트 `client` |
+| 프론트엔드 | Cloudflare Workers | 빌드 명령 `npm run build`, 배포 명령 `npx wrangler deploy`, 출력 `dist`, 루트 `client` |
 | 백엔드 | Render Free Web Service | 시작 명령 `node src/app.js`, 루트 `server` |
 | DB | MongoDB Atlas Free 클러스터 | 리전은 서울 또는 가까운 지역 |
 
 ### 13.2 플랫폼별 주의점
 
-**Cloudflare Pages**
-- 최상위에 `404.html`이 없으면 SPA로 간주하고 알 수 없는 경로를 `index.html`로 돌려준다. → React Router의 `/map`, `/mypage` 새로고침이 정상 동작한다.
-- 따라서 `public/404.html`을 만들지 않는다.
-- 환경 변수 `VITE_API_BASE_URL`, `VITE_KAKAO_JS_KEY`는 빌드 시점에 주입되므로 Pages 설정에 넣고 재배포한다.
+**Cloudflare Workers**
+- `client/wrangler.jsonc`의 `not_found_handling: "single-page-application"` 설정이 알 수 없는 경로를 `index.html`로 돌려준다. → React Router의 `/map`, `/mypage` 새로고침이 정상 동작한다.
+- `wrangler.jsonc`의 `name`은 대시보드의 Worker 이름(`smart-mobility-hub`)과 같아야 한다.
+- 환경 변수 `VITE_API_BASE_URL`, `VITE_KAKAO_JS_KEY`는 빌드 시점에 주입되므로 Worker의 런타임 변수가 아니라 빌드 변수에 넣고 재배포한다.
 
 **Render (무료)**
 - 15분 동안 요청이 없으면 서버가 잠들고, 다음 요청 때 깨어나는 데 약 1분 걸린다.
@@ -952,7 +952,7 @@ smart-mobility/
 - 오래 쓰지 않는 무료 클러스터는 비활성화될 수 있으므로 학기 말까지 주기적으로 사용한다.
 
 **카카오맵**
-- 배포 주소(`*.pages.dev`)를 JavaScript SDK 도메인에 등록하지 않으면 배포 후 지도가 안 뜬다. 배포 직후 가장 흔한 실수.
+- 배포 주소(`*.workers.dev`)를 JavaScript SDK 도메인에 등록하지 않으면 배포 후 지도가 안 뜬다. 배포 직후 가장 흔한 실수.
 
 ### 13.3 CORS
 
@@ -990,7 +990,7 @@ app.use(cors({
 | 5. 프론트 기본 | 라우팅, 레이아웃, 로그인, axios 인터셉터 | 로그인 유지 |
 | 6. 지도 | 카카오맵, 토글, 마커, 클러스터, PC 패널, 모바일 바텀 시트 | 휴대폰 실기기에서 확인 |
 | 7. 예약·마이페이지 | 슬롯 그리드, 예약·변경·취소, 찜 목록, 지도 이동 연결 | 2.3 채점 시나리오 통과 |
-| 8. 배포 | Render, Cloudflare Pages, Atlas, 카카오 도메인 등록 | 배포 주소에서 전체 시나리오 통과 |
+| 8. 배포 | Render, Cloudflare Workers, Atlas, 카카오 도메인 등록 | 배포 주소에서 전체 시나리오 통과 |
 | 9. 3D·마감 | Hero3D 교체, 디자인 다듬기, 로딩·빈 상태·에러 화면 | 모바일 스크롤 문제 없음 |
 | 10. 문서 | README, 보고서, 화면 캡처, 발표 자료 | |
 
@@ -1079,7 +1079,7 @@ app.use(cors({
 - Render Free 인스턴스: https://render.com/docs/free
 - MongoDB Atlas Free 클러스터 제한: https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/
 - MongoDB Atlas 요금: https://www.mongodb.com/pricing
-- Cloudflare Pages SPA 서빙 규칙: https://developers.cloudflare.com/pages/configuration/serving-pages/
+- Cloudflare Workers SPA 설정: https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/
 - 서울시 전기차 충전기 현황(2024.10): https://news.seoul.go.kr/env/?p=561131
 
 

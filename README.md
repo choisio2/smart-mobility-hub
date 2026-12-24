@@ -10,7 +10,7 @@
 - client: React 18 + Vite, React Router v6, Tailwind CSS, Zustand, Axios, react-kakao-maps-sdk, Framer Motion
 - server: Node.js 26 (LTS), Express, Mongoose, jsonwebtoken, bcryptjs, dayjs(utc, timezone), fast-xml-parser
 - DB: MongoDB Atlas
-- 배포: Cloudflare Pages(client), Render(server)
+- 배포: Cloudflare Workers(client), Render(server)
 
 ## 폴더 구조
 

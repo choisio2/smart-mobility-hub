@@ -9,7 +9,7 @@
 - client: React 18 + Vite, React Router v6, Tailwind CSS, Zustand, Axios, react-kakao-maps-sdk, Framer Motion, three + @react-three/fiber 8 + @react-three/drei 9 (랜딩, 에코 시티 전용)
 - server: Node.js 26 (LTS), Express, Mongoose, jsonwebtoken, bcryptjs, dayjs(utc, timezone), fast-xml-parser
 - DB: MongoDB Atlas
-- 배포: Cloudflare Pages(client), Render(server)
+- 배포: Cloudflare Workers(client), Render(server)
 - 설계서에 없는 라이브러리를 추가할 때는 이유를 말하고 먼저 허락을 받는다.
 
 ## 폴더 구조
