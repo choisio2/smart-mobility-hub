@@ -72,11 +72,11 @@
 
 ## UI
 
-| 화면 이름 1 |
+| 충전소 Map |
 | --- |
 | <img width="100%" src="https://github.com/user-attachments/assets/4bab06aa-cb6d-41ad-97c8-b4a9b393ca58" /> |
 
-| 화면 이름 2 | 화면 이름 3 |
+| 제휴 충전소 예약 | My Eco City |
 | --- | --- |
 | <img width="100%" src="https://github.com/user-attachments/assets/d93df239-9968-4f53-8dd6-39890f0b2549" /> | <img width="100%" src="https://github.com/user-attachments/assets/d7b1be9f-ee47-4b3a-88ab-d14d61d1988b" /> |
 ---
